@@ -17,7 +17,8 @@
       "commands",
       "baseline",
       "audit",
-      "ai-config"
+      "ai-config",
+      "ci"
     ],
     "complete": false
   },
