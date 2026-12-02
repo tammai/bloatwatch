@@ -165,9 +165,10 @@
       "deploy",
       "secrets",
       "done",
-      "review-rounds"
+      "review-rounds",
+      "finalize"
     ],
-    "complete": false
+    "complete": true
   },
   "declined": [
     ".sdlc/baseline.md"
