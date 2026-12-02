@@ -1,6 +1,8 @@
 {
   "enabledPlugins": {
-    "sdlc-stepper@sdlc": true
+    "sdlc-stepper@sdlc": true,
+    "sdlc@sdlc": true,
+    "sdlc-extras@sdlc": true
   },
   "permissions": {
     "allow": [
@@ -9,5 +11,13 @@
       "Bash(cargo clippy --all-targets -- -D warnings:*)",
       "Bash(cargo build --release:*)"
     ]
+  },
+  "extraKnownMarketplaces": {
+    "sdlc": {
+      "source": {
+        "source": "github",
+        "repo": "tammai/sdlc"
+      }
+    }
   }
 }
