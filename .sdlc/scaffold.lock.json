@@ -131,7 +131,8 @@
       "ai-config",
       "ci",
       "rules",
-      "guardrails"
+      "guardrails",
+      "lint"
     ],
     "complete": false
   },
