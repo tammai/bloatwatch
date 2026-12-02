@@ -17,5 +17,8 @@
     "target": "none",
     "environments": [],
     "runbook": "knowledge/runbooks/deploy.md"
+  },
+  "secrets": {
+    "store": "none"
   }
 }

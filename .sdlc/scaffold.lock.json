@@ -162,7 +162,8 @@
       "constitution",
       "design-system",
       "knowledge",
-      "deploy"
+      "deploy",
+      "secrets"
     ],
     "complete": false
   },
