@@ -15,7 +15,8 @@
       "detect",
       "stack",
       "commands",
-      "baseline"
+      "baseline",
+      "audit"
     ],
     "complete": false
   },
