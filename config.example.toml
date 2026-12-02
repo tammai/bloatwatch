@@ -1,0 +1,52 @@
+# bloatwatch config
+# Sửa xong chọn "Reload config" trên menu là áp dụng, không cần mở lại app.
+
+interval_secs = 10   # chu kỳ lấy mẫu (giây)
+warn_mb = 1500       # vượt -> icon vàng
+alert_mb = 2500      # vượt -> icon đỏ + notification
+
+# Mỗi app: `match` là các chuỗi con trong ĐƯỜNG DẪN file thực thi (không phân biệt hoa thường).
+# Process khớp + toàn bộ process con (WebView2, Electron helper, renderer...) được cộng dồn.
+# Có thể ghi đè ngưỡng riêng (warn_mb / alert_mb) và lệnh mở lại (launch_macos / launch_windows / launch_linux).
+
+[[apps]]
+name = "Microsoft Teams"
+match = ["Microsoft Teams.app/", '\MSTeams_']
+# new Teams trên Windows là app MSIX, phải mở qua AppsFolder
+launch_windows = 'explorer.exe "shell:AppsFolder\MSTeams_8wekyb3d8bbwe!MSTeams"'
+
+[[apps]]
+name = "Outlook (new)"
+match = ["Microsoft Outlook.app/", '\olk.exe']
+
+[[apps]]
+name = "Slack"
+match = ["Slack.app/", '\slack.exe']
+
+[[apps]]
+name = "Discord"
+match = ["Discord.app/", '\Discord.exe']
+
+[[apps]]
+name = "Zoom"
+match = ["zoom.us.app/", '\Zoom.exe']
+
+[[apps]]
+name = "Notion"
+match = ["Notion.app/", '\Notion.exe']
+
+[[apps]]
+name = "VS Code"
+match = ["Visual Studio Code.app/", '\Code.exe', "/usr/share/code/code"]
+
+[[apps]]
+name = "Google Chrome"
+match = ["Google Chrome.app/", '\chrome.exe', "/opt/google/chrome/chrome"]
+warn_mb = 3000
+alert_mb = 6000
+
+[[apps]]
+name = "Microsoft Edge"
+match = ["Microsoft Edge.app/", '\msedge.exe']
+warn_mb = 3000
+alert_mb = 6000

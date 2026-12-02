@@ -1,0 +1,22 @@
+[package]
+name = "bloatwatch"
+version = "0.1.0"
+edition = "2024"
+description = "Tray watchdog theo dõi RAM/CPU của các app ngốn tài nguyên (Teams, Slack, Electron/WebView2...) kèm nút restart"
+license = "MIT"
+
+[dependencies]
+dirs = "7.0.0"
+notify-rust = "4.19.0"
+serde = { version = "1.0.229", features = ["derive"] }
+sysinfo = "0.40.5"
+tao = "0.38.0"
+toml = "1.2.3"
+tray-icon = "0.27.0"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
