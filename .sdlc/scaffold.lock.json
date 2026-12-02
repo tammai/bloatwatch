@@ -13,7 +13,8 @@
     "kind": "brownfield",
     "completed_steps": [
       "detect",
-      "stack"
+      "stack",
+      "commands"
     ],
     "complete": false
   },
