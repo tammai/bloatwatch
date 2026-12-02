@@ -1,0 +1,31 @@
+{
+  "min_plugin_version": "3.26.0",
+  "project": {
+    "kind": "brownfield",
+    "stack": "rust"
+  },
+  "docs_dir": "docs/sdlc",
+  "commands": {
+    "install": "cargo fetch",
+    "test": "cargo test",
+    "lint": "cargo clippy --all-targets -- -D warnings",
+    "typecheck": null,
+    "build": "cargo build --release"
+  },
+  "prd": "docs/sdlc/prd.md",
+  "deploy": {
+    "target": "none",
+    "environments": [],
+    "runbook": "knowledge/runbooks/deploy.md"
+  },
+  "secrets": {
+    "store": "none"
+  },
+  "done": [
+    "README updated where user-visible behaviour, config keys or CLI flags changed",
+    "config.example.toml and default_config updated when a config key is added or changed",
+    "Release build run by hand on the developer's OS, tray or --print output checked",
+    "README roadmap checkbox ticked when a roadmap item ships"
+  ],
+  "review_rounds": 2
+}
