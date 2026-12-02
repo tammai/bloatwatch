@@ -163,7 +163,8 @@
       "design-system",
       "knowledge",
       "deploy",
-      "secrets"
+      "secrets",
+      "done"
     ],
     "complete": false
   },
