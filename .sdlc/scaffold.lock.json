@@ -1,0 +1,20 @@
+{
+  "scaffold_version": "3.26.0",
+  "hosts": [
+    "claude-code"
+  ],
+  "files": {},
+  "merged": {},
+  "migrations": {
+    "applied": [],
+    "skipped": {}
+  },
+  "setup": {
+    "kind": "brownfield",
+    "completed_steps": [
+      "detect"
+    ],
+    "complete": false
+  },
+  "declined": []
+}
