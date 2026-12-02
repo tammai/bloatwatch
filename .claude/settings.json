@@ -1,0 +1,5 @@
+{
+  "enabledPlugins": {
+    "sdlc-stepper@sdlc": true
+  }
+}
