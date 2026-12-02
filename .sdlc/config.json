@@ -26,5 +26,6 @@
     "config.example.toml and default_config updated when a config key is added or changed",
     "Release build run by hand on the developer's OS, tray or --print output checked",
     "README roadmap checkbox ticked when a roadmap item ships"
-  ]
+  ],
+  "review_rounds": 2
 }
