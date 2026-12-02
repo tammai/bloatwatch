@@ -11,5 +11,6 @@
     "lint": "cargo clippy --all-targets -- -D warnings",
     "typecheck": null,
     "build": "cargo build --release"
-  }
+  },
+  "prd": "docs/sdlc/prd.md"
 }
