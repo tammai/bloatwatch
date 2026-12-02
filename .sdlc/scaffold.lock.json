@@ -115,7 +115,14 @@
       "template": "templates/project/hookify/sdlc-ui-hardcoded-values.md"
     }
   },
-  "merged": {},
+  "merged": {
+    ".claude/settings.json": [
+      "Bash(cargo fetch:*)",
+      "Bash(cargo test:*)",
+      "Bash(cargo clippy --all-targets -- -D warnings:*)",
+      "Bash(cargo build --release:*)"
+    ]
+  },
   "migrations": {
     "applied": [],
     "skipped": {}
@@ -132,7 +139,8 @@
       "ci",
       "rules",
       "guardrails",
-      "lint"
+      "lint",
+      "allowlist"
     ],
     "complete": false
   },

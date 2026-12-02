@@ -1,5 +1,13 @@
 {
   "enabledPlugins": {
     "sdlc-stepper@sdlc": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(cargo fetch:*)",
+      "Bash(cargo test:*)",
+      "Bash(cargo clippy --all-targets -- -D warnings:*)",
+      "Bash(cargo build --release:*)"
+    ]
   }
 }
