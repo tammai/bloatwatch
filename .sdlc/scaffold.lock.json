@@ -127,7 +127,14 @@
       "enabledPlugins.sdlc@sdlc",
       "enabledPlugins.sdlc-extras@sdlc"
     ],
-    ".claude/settings.local.json#plugin": []
+    ".claude/settings.local.json#plugin": [],
+    ".gitignore": [
+      ".sdlc/.work/",
+      ".sdlc/state/*.json",
+      ".sdlc/state/*.events.jsonl",
+      ".sdlc/state/*.commands/",
+      ".claude/*.local.md"
+    ]
   },
   "migrations": {
     "applied": [],
@@ -149,7 +156,8 @@
       "allowlist",
       "enable-plugin",
       "context-diet",
-      "agents"
+      "agents",
+      "gitignore"
     ],
     "complete": false
   },
