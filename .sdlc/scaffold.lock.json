@@ -16,7 +16,8 @@
       "stack",
       "commands",
       "baseline",
-      "audit"
+      "audit",
+      "ai-config"
     ],
     "complete": false
   },
