@@ -12,5 +12,10 @@
     "typecheck": null,
     "build": "cargo build --release"
   },
-  "prd": "docs/sdlc/prd.md"
+  "prd": "docs/sdlc/prd.md",
+  "deploy": {
+    "target": "none",
+    "environments": [],
+    "runbook": "knowledge/runbooks/deploy.md"
+  }
 }
