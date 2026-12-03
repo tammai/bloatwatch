@@ -73,15 +73,22 @@ pub fn config_path() -> PathBuf {
 
 /// Đọc config; lần chạy đầu sẽ ghi file mặc định ra đĩa để user chỉnh.
 pub fn load() -> Result<Config, String> {
-    let path = config_path();
+    load_or_create(&config_path())
+}
+
+/// Only a missing file means the defaults: any other read error is reported, so a save keeps the file as a backup.
+pub fn load_or_create(path: &Path) -> Result<Config, String> {
     if !path.exists() {
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let _ = std::fs::write(&path, DEFAULT_CONFIG);
+        let _ = std::fs::write(path, DEFAULT_CONFIG);
     }
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|_| DEFAULT_CONFIG.to_string());
-    parse(&text, &path)
+    match std::fs::read_to_string(path) {
+        Ok(text) => parse(&text, path),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => parse(DEFAULT_CONFIG, path),
+        Err(e) => Err(format!("{}: {e}", path.display())),
+    }
 }
 
 pub fn load_from(path: &Path) -> Result<Config, String> {
@@ -187,6 +194,30 @@ mod tests {
 
         let empty: Config = toml::from_str("").unwrap();
         assert!(empty.apps.is_empty());
+    }
+
+    fn temp_config(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("bloatwatch-load-{}-{tag}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        dir.join("config.toml")
+    }
+
+    #[test]
+    fn a_missing_config_is_created_with_the_defaults() {
+        let path = temp_config("missing");
+        assert_eq!(load_or_create(&path).unwrap(), default_config());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), DEFAULT_CONFIG);
+        std::fs::remove_dir_all(path.parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn a_config_that_is_not_utf8_is_an_error_not_the_defaults() {
+        let path = temp_config("latin1");
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::write(&path, b"[[apps]]\nname = \"Caf\xe9\"\n").unwrap();
+        assert!(load_or_create(&path).is_err(), "a save would replace the user's file with the defaults");
+        assert_eq!(std::fs::read(&path).unwrap(), b"[[apps]]\nname = \"Caf\xe9\"\n", "the file is left alone");
+        std::fs::remove_dir_all(path.parent().unwrap()).ok();
     }
 
     #[cfg(unix)]

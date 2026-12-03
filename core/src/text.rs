@@ -59,7 +59,7 @@ fn os_language() -> Option<Lang> {
 pub enum Msg {
     KillFailed { count: usize, app: String },
     NoRelaunch { app: String },
-    LaunchFailed { what: Option<String>, error: String },
+    LaunchFailed { app: String, what: Option<String>, kind: ErrorKind, error: String },
     NotRunning { app: String },
     Busy { app: String },
     BadCommand(String),
@@ -88,6 +88,20 @@ impl Msg {
         }
     }
 
+    /// `what` is the program or command that failed to start, shown only by the CLI.
+    pub fn launch_failed(app: &str, what: Option<String>, e: &std::io::Error) -> Self {
+        Msg::LaunchFailed { app: app.into(), what, kind: e.kind(), error: e.to_string() }
+    }
+
+    /// The CLI's text: Vietnamese, with a launch failure kept as the raw `program: OS error` it always printed.
+    pub fn cli_text(&self) -> String {
+        match self {
+            Msg::LaunchFailed { what: Some(what), error, .. } => format!("{what}: {error}"),
+            Msg::LaunchFailed { what: None, error, .. } => error.clone(),
+            _ => self.text(Lang::Vi),
+        }
+    }
+
     pub fn text(&self, lang: Lang) -> String {
         use Lang::{En, Vi};
         match (self, lang) {
@@ -95,8 +109,20 @@ impl Msg {
             (Msg::KillFailed { count, app }, Vi) => format!("{count} process của {app} không kill được"),
             (Msg::NoRelaunch { app }, En) => format!("Don't know how to reopen {app}: add launch_* to the config"),
             (Msg::NoRelaunch { app }, Vi) => format!("Không biết cách mở lại {app} — thêm launch_* vào config"),
-            (Msg::LaunchFailed { what: Some(what), error }, _) => format!("{what}: {error}"),
-            (Msg::LaunchFailed { what: None, error }, _) => error.clone(),
+            (Msg::LaunchFailed { app, kind: ErrorKind::NotFound, .. }, En) => {
+                format!("Couldn't reopen {app}: the program wasn't found")
+            }
+            (Msg::LaunchFailed { app, kind: ErrorKind::NotFound, .. }, Vi) => {
+                format!("Không mở lại được {app}: không tìm thấy chương trình")
+            }
+            (Msg::LaunchFailed { app, kind: ErrorKind::PermissionDenied, .. }, En) => {
+                format!("Couldn't reopen {app}: no permission to start it")
+            }
+            (Msg::LaunchFailed { app, kind: ErrorKind::PermissionDenied, .. }, Vi) => {
+                format!("Không mở lại được {app}: không có quyền chạy")
+            }
+            (Msg::LaunchFailed { app, .. }, En) => format!("Couldn't reopen {app}"),
+            (Msg::LaunchFailed { app, .. }, Vi) => format!("Không mở lại được {app}"),
             (Msg::NotRunning { app }, En) => format!("{app} is not running"),
             (Msg::NotRunning { app }, Vi) => format!("{app} không chạy"),
             (Msg::Busy { app }, En) => format!("{app} is already being restarted or quit"),
@@ -172,6 +198,9 @@ mod tests {
             Msg::CannotEncode("x".into()),
             Msg::WriteFailed { path: "/c".into(), denied: true, error: "e".into() },
             Msg::WriteFailed { path: "/c".into(), denied: false, error: "e".into() },
+            launch_failed(ErrorKind::NotFound),
+            launch_failed(ErrorKind::PermissionDenied),
+            launch_failed(ErrorKind::Other),
         ];
         for m in all {
             let (en, vi) = (m.text(Lang::En), m.text(Lang::Vi));
@@ -187,6 +216,28 @@ mod tests {
             Msg::NoRelaunch { app: "Teams".into() }.text(Lang::Vi),
             "Không biết cách mở lại Teams — thêm launch_* vào config"
         );
+    }
+
+    fn launch_failed(kind: ErrorKind) -> Msg {
+        Msg::launch_failed("Teams", Some("/opt/teams/teams".into()), &std::io::Error::from(kind))
+    }
+
+    #[test]
+    fn a_failed_reopen_names_the_app_in_words() {
+        assert_eq!(launch_failed(ErrorKind::NotFound).text(Lang::En), "Couldn't reopen Teams: the program wasn't found");
+        assert_eq!(launch_failed(ErrorKind::NotFound).text(Lang::Vi), "Không mở lại được Teams: không tìm thấy chương trình");
+        assert_eq!(launch_failed(ErrorKind::PermissionDenied).text(Lang::En), "Couldn't reopen Teams: no permission to start it");
+        assert_eq!(launch_failed(ErrorKind::Other).text(Lang::Vi), "Không mở lại được Teams");
+        assert!(!launch_failed(ErrorKind::NotFound).text(Lang::En).contains("os error"));
+    }
+
+    #[test]
+    fn cli_launch_failure_text_stays_as_before() {
+        let e = std::io::Error::from(ErrorKind::NotFound);
+        let m = Msg::launch_failed("Teams", Some("/opt/teams/teams".into()), &e);
+        assert_eq!(m.cli_text(), format!("/opt/teams/teams: {e}"));
+        assert_eq!(Msg::launch_failed("Teams", None, &e).cli_text(), e.to_string());
+        assert_eq!(Msg::NotRunning { app: "Teams".into() }.cli_text(), "Teams không chạy");
     }
 
     #[test]

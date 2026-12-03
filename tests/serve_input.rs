@@ -61,7 +61,7 @@ impl Drop for Serve {
 
 #[test]
 fn a_line_that_is_not_utf8_gets_an_error_and_the_core_keeps_serving() {
-    let mut serve = Serve::start("utf8", &[]);
+    let mut serve = Serve::start("utf8", &["--lang", "en"]);
     serve.send(b"\xff\xfe{\"cmd\":\"get_config\"}\n");
     let v = serve.result();
     assert_eq!(v["ok"], false, "{v}");

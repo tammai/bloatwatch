@@ -184,13 +184,13 @@ fn notify(summary: &str, body: &str) {
         .show();
 }
 
-/// `bloatwatch --print`: in số liệu ra terminal rồi thoát — để kiểm tra pattern trong config
 /// The value after `flag` on the command line, as in `--lang vi`.
 fn args_value(flag: &str) -> Option<String> {
     let args: Vec<String> = std::env::args().collect();
     args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1).cloned())
 }
 
+/// `bloatwatch --print`: in số liệu ra terminal rồi thoát — để kiểm tra pattern trong config
 fn print_once(cfg: &Config) {
     let mut sampler = Sampler::new();
     sampler.sample(cfg);
@@ -247,8 +247,7 @@ fn main() {
         match result {
             Ok(()) => println!("{} {}: ok", &args[pos][2..], stats.name),
             Err(e) => {
-                // The CLI keeps the Vietnamese messages scripts already read
-                eprintln!("{}", e.text(Lang::Vi));
+                eprintln!("{}", e.cli_text());
                 std::process::exit(1);
             }
         }

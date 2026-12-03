@@ -149,7 +149,7 @@ impl Session {
         let backup = match &self.config_error {
             Some(_) if self.path.exists() => {
                 let bak = self.path.with_extension("toml.bak");
-                std::fs::copy(&self.path, &bak).map_err(|e| Msg::write_failed(&bak, &e))?;
+                copy_synced(&self.path, &bak).map_err(|e| Msg::write_failed(&bak, &e))?;
                 Some(bak)
             }
             _ => None,
@@ -199,6 +199,14 @@ pub fn snapshot_line(stats: &[AppStats], cfg: &Config) -> String {
         .max_by_key(|(_, s)| (s.level, s.mem_bytes))
         .map(|(i, _)| i);
     to_line(json!({ "type": "snapshot", "apps": apps, "heaviest": heaviest }))
+}
+
+/// The backup is the user's only copy of their file: it must be on disk before config.toml is replaced.
+fn copy_synced(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    let mut source = std::fs::File::open(from)?;
+    let mut target = std::fs::File::create(to)?;
+    std::io::copy(&mut source, &mut target)?;
+    target.sync_all()
 }
 
 fn result(id: Option<u64>, r: Result<(), String>) -> String {
@@ -542,6 +550,24 @@ mod tests {
 
         let v = reply(s.handle_line(r#"{"cmd":"get_config","id":3}"#));
         assert!(v.get("config_error").is_none(), "{v}");
+        std::fs::remove_file(&path).ok();
+        std::fs::remove_file(&bak).ok();
+    }
+
+    #[test]
+    fn save_after_an_unreadable_config_keeps_its_exact_bytes() {
+        let path = temp_path("latin1");
+        let bak = path.with_extension("toml.bak");
+        let original = b"[[apps]]\nname = \"Caf\xe9\"\nmatch = [\"cafe\"]\n";
+        std::fs::write(&path, original).unwrap();
+        let error = config::load_or_create(&path).expect_err("not UTF-8");
+        let mut s = Session::new(config::default_config(), path.clone()).with_config_error(Some(error));
+
+        let v = reply(s.handle_line(r#"{"cmd":"get_config","id":1}"#));
+        assert!(v["config_error"].is_string(), "Settings must warn before saving: {v}");
+        let v = reply(s.handle_line(&json!({"cmd": "save_config", "id": 2, "config": cfg()}).to_string()));
+        assert_eq!(v["ok"], true, "{v}");
+        assert_eq!(std::fs::read(&bak).unwrap(), original);
         std::fs::remove_file(&path).ok();
         std::fs::remove_file(&bak).ok();
     }

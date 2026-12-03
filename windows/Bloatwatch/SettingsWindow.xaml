@@ -6,23 +6,23 @@
 
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <TextBlock x:Name="LoadingText" HorizontalAlignment="Center" VerticalAlignment="Center"
+        <InfoBar x:Name="BrokenConfigBar" Severity="Warning" IsClosable="False" IsOpen="False" Margin="16,8,16,0" />
+
+        <TextBlock x:Name="LoadingText" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
-        <StackPanel x:Name="LoadErrorPanel" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+        <StackPanel x:Name="LoadErrorPanel" Grid.Row="1" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
             <TextBlock x:Name="LoadErrorText" TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center"
                        Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
             <Button x:Name="RetryButton" HorizontalAlignment="Center" Click="OnRetry" />
         </StackPanel>
 
-        <InfoBar x:Name="BrokenConfigBar" Severity="Warning" IsClosable="False" IsOpen="False"
-                 VerticalAlignment="Top" Margin="16,8,16,0" Canvas.ZIndex="1" />
-
-        <NavigationView x:Name="Nav" Visibility="Collapsed" PaneDisplayMode="Left" IsSettingsVisible="False"
+        <NavigationView x:Name="Nav" Grid.Row="1" Visibility="Collapsed" PaneDisplayMode="Left" IsSettingsVisible="False"
                         IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" OpenPaneLength="200"
                         SelectionChanged="OnNavigate">
             <NavigationView.MenuItems>
@@ -97,7 +97,7 @@
             </Grid>
         </NavigationView>
 
-        <Grid Grid.Row="1" Padding="16,10,16,12" ColumnSpacing="8"
+        <Grid Grid.Row="2" Padding="16,10,16,12" ColumnSpacing="8"
               BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

@@ -10,7 +10,7 @@ Started: 2026-12-03
 Base: 4d4b3ac
 Owner: tammai.it@gmail.com
 Tool: claude-code
-Verified: 6a9c8d1 tree a785200bd765b3cc71e3779ca0c203578e4f54ac
+Verified: ff042e7 tree 3aa5d1e713fc0cf2f86413870e26c88b0d61ffee
 Slice: B4   Slice base: e3188c6   Slice gates: none
 Current: Stage 2 – Build
 
@@ -51,6 +51,12 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 ## Public Surface
 - command `--serve` — AC-001
 - dependency `serde_json` — AC-001
+- dependency `serde_json` (dev, binary crate) — review round 1 (tests/serve_input.rs)
+- command `--serve --lang en|vi` — review round 1, H4 (user decision)
+- protocol commands `reload`, `running_processes` — AC-002, AC-006
+- protocol field `config_error` on the `get_config` reply and a `config_error` line — review round 1, H1
+- protocol field `backup` on the `save_config` reply, file `config.toml.bak` — review round 1, H1
+- env `BLOATWATCH_CORE` (shells: path to the core binary) — AC-001
 
 ## Test lock
 - `core/src/serve.rs` sha256:23bc5a8e20b353ddc1d6adc9a06a3c3bb25d6b7156d02e284965b37d84826b09
@@ -69,6 +75,8 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - 2026-12-03 Stage 2: pass
 - 2026-12-03 review: ran code (L, Public Surface not none, large diff), self-chosen: L; security and UI rows didn't fire (risk low, no areas.sensitive/ui configured, launch commands come only from the user's own config)
 - 2026-12-03 review r1: user chose H4 fix = core takes --lang; H5 = push the branch so windows.yml builds the WinUI app
+- 2026-12-03 Stage 2: pass
+- 2026-12-03 Review cap: user chose fix and re-review (round 3) for R2-H1, R2-H2 plus R2-M1..M4; R2-M5 and lows ticketed. CLI launch-failure text stays as is.
 
 ## Deviations
 - 2026-12-03 test-change core/src/serve.rs What: the Chrome fixture gets alert_mb 6000. Why: warn 3000 with the inherited alert 2500 is itself an invalid config, which save_config correctly rejects; same values as config.example.toml
@@ -92,6 +100,8 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - 2026-12-03 test-change src/linux_menu.rs What: a fill test added; Lang now comes from the core (same from_locale API). Why: review findings L7 (one-pass fill) and M3 (OS language on macOS and Windows)
 - 2026-12-03 review fixes core/src/text.rs tests/serve_input.rs macos/Tests/BloatwatchTests/ReviewFixTests.swift windows/Bloatwatch.Tests/ReviewFixTests.cs What: the core's en/vi message table and OS-language detection, plus tests for the round 1 fixes (non-UTF-8 input and --lang through the binary; one action per app, broken-config warning, --lang argument on macOS and Windows; Windows load error with Retry). Why: review round 1 (H1, H2, H4, M1, M3, M4); the user chose --lang for H4. Effect: core errors follow the UI language; the CLI keeps its Vietnamese texts
 - 2026-12-03 Cargo.toml What: serde_json as a dev-dependency of the bloatwatch binary crate. Why: tests/serve_input.rs parses the protocol's replies; the core already depends on it. Effect: none on the release binary
+- 2026-12-03 test-change core/src/serve.rs What: added save_after_an_unreadable_config_keeps_its_exact_bytes (a non-UTF-8 config.toml is reported and backed up byte for byte). Why: review round 2, R2-H1. Effect: no existing assertion changed.
+- 2026-12-03 Review round 2 fixes. What: core/src/config.rs (load_or_create: only a missing file means the defaults), core/src/text.rs (LaunchFailed in en/vi, cli_text keeps the CLI's old launch text), core/src/control.rs (app name in launch errors; reopened apps get null stdio), core/src/serve.rs (.bak synced), src/main.rs (cli_text; doc comment order), tests/serve_input.rs (--lang en), windows/Bloatwatch/SettingsWindow.xaml (banner gets its own row). Why: R2-H1, R2-H2, R2-M1..M4, FP1, FP2; user chose fix and re-review past the cap, CLI launch text unchanged. Effect: R2-M5 and R2-L1..L5 become tickets.
 
 ## Open questions
 -

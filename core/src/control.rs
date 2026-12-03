@@ -4,7 +4,7 @@ use crate::config::AppConfig;
 use crate::monitor::AppStats;
 use crate::text::Msg;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 use sysinfo::{Pid, ProcessRefreshKind, ProcessStatus, ProcessesToUpdate, System};
 
@@ -134,9 +134,10 @@ fn hidden(cmd: &mut Command) -> &mut Command {
 type Launcher = Box<dyn FnOnce() -> Result<(), Msg> + Send>;
 
 fn launch_command(stats: &AppStats, app: &AppConfig) -> Result<Launcher, Msg> {
+    let name = stats.name.clone();
     if let Some(cmd) = app.launch_override() {
         let cmd = cmd.to_string();
-        return Ok(Box::new(move || run_shell(&cmd)));
+        return Ok(Box::new(move || run_shell(&name, &cmd)));
     }
     let exe = stats
         .main_exe
@@ -147,28 +148,31 @@ fn launch_command(stats: &AppStats, app: &AppConfig) -> Result<Launcher, Msg> {
     if let Some(bundle) = bundle_path(&exe) {
         // -g: mở nền, không giật focus khỏi việc đang làm
         return Ok(Box::new(move || {
-            Command::new("open")
-                .arg("-g")
-                .arg(&bundle)
+            detached(Command::new("open").arg("-g").arg(&bundle))
                 .spawn()
                 .map(drop)
-                .map_err(|e| Msg::LaunchFailed { what: None, error: e.to_string() })
+                .map_err(|e| Msg::launch_failed(&name, None, &e))
         }));
     }
     Ok(Box::new(move || {
-        Command::new(&exe)
+        detached(&mut Command::new(&exe))
             .spawn()
             .map(drop)
-            .map_err(|e| Msg::LaunchFailed { what: Some(exe.display().to_string()), error: e.to_string() })
+            .map_err(|e| Msg::launch_failed(&name, Some(exe.display().to_string()), &e))
     }))
 }
 
-fn run_shell(cmd: &str) -> Result<(), Msg> {
+/// Under `--serve` stdin and stdout are the protocol: a reopened app must not inherit them.
+fn detached(cmd: &mut Command) -> &mut Command {
+    cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null())
+}
+
+fn run_shell(app: &str, cmd: &str) -> Result<(), Msg> {
     #[cfg(windows)]
-    let child = hidden(Command::new("cmd").args(["/C", cmd])).spawn();
+    let child = detached(hidden(Command::new("cmd").args(["/C", cmd]))).spawn();
     #[cfg(not(windows))]
-    let child = Command::new("sh").args(["-c", cmd]).spawn();
-    child.map(drop).map_err(|e| Msg::LaunchFailed { what: Some(cmd.into()), error: e.to_string() })
+    let child = detached(Command::new("sh").args(["-c", cmd])).spawn();
+    child.map(drop).map_err(|e| Msg::launch_failed(app, Some(cmd.into()), &e))
 }
 
 pub fn open_path(path: &Path) {
