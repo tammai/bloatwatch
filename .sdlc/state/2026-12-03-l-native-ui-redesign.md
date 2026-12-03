@@ -10,8 +10,8 @@ Started: 2026-12-03
 Base: 4d4b3ac
 Owner: tammai.it@gmail.com
 Tool: claude-code
-Slice: B1   Slice base: 4d4b3ac   Slice gates: none
-Verified: 3e3b646 tree 26a5633f396483d56bc746d0aecd1b5652e6201c
+Verified: 04e2147 tree 38d676d5176fa961c0e51273c12d98609efae866
+Slice: B2   Slice base: 04e2147   Slice gates: none
 Current: Stage 2 – Build
 
 ## Stages
@@ -29,7 +29,11 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - B1 done: protocol in core/src/serve.rs (module doc lists the commands). Shells spawn `bloatwatch --serve`; BLOATWATCH_CONFIG overrides the config path. Snapshot apps are in config order; `heaviest` is an index or null. A `{"type":"config_error"}` line may come first when config.toml is broken (the core then serves defaults; don't save over the user's file without saying so)
 - Results arrive asynchronously: restart/quit replies come after the action finishes (up to ~10 s); match replies by `id`
 - Commands now use --workspace (test, clippy); the core crate is `bloatwatch-core`
-- B2 next: SwiftPM package in macos/; bundle the release `bloatwatch` binary into Contents/Resources (macos/scripts/bundle.sh)
+- B2 done: macos/ SwiftPM package; `macos/scripts/bundle.sh` builds macos/build/Bloatwatch.app (needs `~/.cargo/bin` on PATH; the agent shell lacks it). Model shape to mirror in C#: CoreConnection (ids, pending replies, fails them all on core exit) → PanelModel (rows sorted by RAM, inline confirm via `pending`, row status, alert on a crossing into Alert only) and SettingsModel (draft vs original, core's save error shown, AppSuggestion turns an exe path into `Name.app/` or the full path)
+- Swift tests use Swift Testing (no XCTest with CLT); Package.swift loads the Testing macro library in-process under CLT, since the plugin server flakes. `@State` doesn't compile with CLT (SwiftUI macro plugin missing): views use `LocalState`
+- AC-012 now has a macOS row too and is checked at B4 (its Linux row's file); B3 adds the Windows strings and could add a third row
+- Manual checks still open for Review: AC-008 notifications, AC-011 login item, the Settings window look (only the panel was seen running)
+- B3 next: WinUI 3 in windows/, built only by the windows-latest CI job
 
 ## Tasks
 1. **B1 Core workspace and --serve JSON-lines protocol** — AC-001 AC-002 AC-003 AC-004
@@ -47,6 +51,8 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 
 ## Test lock
 - `core/src/serve.rs` sha256:23bc5a8e20b353ddc1d6adc9a06a3c3bb25d6b7156d02e284965b37d84826b09
+- `macos/Tests/BloatwatchTests/PanelModelTests.swift` sha256:4f49fc458973f08aaf9ed16541f7d20d441b811eb0bb9f5597f5889b16dff6b5
+- `macos/Tests/BloatwatchTests/SettingsModelTests.swift` sha256:47e706818f50ed99cb666f1aef70e62d1c0eaab771af4635f1733ea6396108b7
 - `tests/serve_cli.rs` sha256:7cbf569dfeb965bfb9ed2638296c3bf888f6b43a1f3b3b2308ac760eaa4665c3
 
 ## Gate log
@@ -56,6 +62,12 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - 2026-12-03 test-change core/src/serve.rs What: the Chrome fixture gets alert_mb 6000. Why: warn 3000 with the inherited alert 2500 is itself an invalid config, which save_config correctly rejects; same values as config.example.toml
 - 2026-12-03 src/icon.rs What: import Level from bloatwatch_core::monitor. Why: monitor.rs moved into the core crate. Effect: none beyond the import path
 - 2026-12-03 .claude/settings.json What: allowlist the --workspace test and clippy commands. Why: the workspace commands replaced cargo test and cargo clippy in .sdlc/config.json, since plain cargo test skips the core crate. Effect: no permission prompts for the new commands
+- 2026-12-03 macOS sources macos/Sources/Bloatwatch/BloatwatchApp.swift macos/Sources/Bloatwatch/CoreConnection.swift macos/Sources/Bloatwatch/L10n.swift macos/Sources/Bloatwatch/LoginItem.swift macos/Sources/Bloatwatch/Notifier.swift macos/Sources/Bloatwatch/PanelModel.swift macos/Sources/Bloatwatch/PanelView.swift macos/Sources/Bloatwatch/Protocol.swift macos/Sources/Bloatwatch/SettingsModel.swift macos/Sources/Bloatwatch/SettingsView.swift What: the files task 2's macos/Sources/Bloatwatch/*.swift glob stands for, named one by one. Why: drift matches exact paths, not globs. Effect: none; the list is plan-B2.md's
+- 2026-12-03 strings macos/Sources/Bloatwatch/Resources/en.lproj/Localizable.strings macos/Sources/Bloatwatch/Resources/vi.lproj/Localizable.strings What: .strings tables per language instead of one Localizable.xcstrings. Why: the Command Line Tools' swift build doesn't compile .xcstrings, and the .app copies the lproj folders. Effect: same en/vi lookup with OS-language fallback; L10n.swift's L enum names every key
+- 2026-12-03 tests macos/Tests/BloatwatchTests/LocalizationTests.swift What: macOS test for AC-012 (every key in en and vi, matching format specifiers, OS language with English fallback), added as a second AC-012 row in the change file. Why: AC-012's only row was the Linux one; the Swift tests use Swift Testing, not XCTest, which the Command Line Tools lack. Effect: AC-012 moves out of B2's backlog row and is checked with B4, when the Linux row's file exists; B2 runs it by hand
+- 2026-12-03 .gitignore What: ignore /macos/.build and /macos/build. Why: SwiftPM's build folder and bundle.sh's output. Effect: none on the Rust build
+- 2026-12-03 task 3 What: Windows files not touched yet. Why: they are B3's; task 3 shares AC-008, AC-011 and AC-012 with B2, so drift expects them now. Effect: none, B3 writes them
+- 2026-12-03 macos/Sources/Bloatwatch/PanelView.swift What: view-local state through a small LocalState ObservableObject instead of @State. Why: @State is a macro in the macOS 27 SDK and the Command Line Tools ship no SwiftUI macro plugin, so @State doesn't compile here. Effect: same behaviour
 
 ## Open questions
 -
