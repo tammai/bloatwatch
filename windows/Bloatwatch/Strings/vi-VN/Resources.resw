@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>bloatwatch</value></data>
+  <data name="PanelHeaviest" xml:space="preserve"><value>Nặng nhất</value></data>
+  <data name="PanelNothingRunning" xml:space="preserve"><value>Không app nào bạn theo dõi đang chạy.</value></data>
+  <data name="PanelNotRunning" xml:space="preserve"><value>Không chạy ({0})</value></data>
+  <data name="RowDetail" xml:space="preserve"><value>CPU {0} · {1} tiến trình</value></data>
+  <data name="RowDetailOne" xml:space="preserve"><value>CPU {0} · 1 tiến trình</value></data>
+  <data name="RowRestarting" xml:space="preserve"><value>Đang khởi động lại…</value></data>
+  <data name="RowQuitting" xml:space="preserve"><value>Đang thoát…</value></data>
+  <data name="RowRestarted" xml:space="preserve"><value>Đã khởi động lại</value></data>
+  <data name="RowQuitDone" xml:space="preserve"><value>Đã thoát</value></data>
+  <data name="RowFailed" xml:space="preserve"><value>Lỗi: {0}</value></data>
+  <data name="ActionRestart" xml:space="preserve"><value>Khởi động lại</value></data>
+  <data name="ActionQuit" xml:space="preserve"><value>Thoát</value></data>
+  <data name="ActionCancel" xml:space="preserve"><value>Huỷ</value></data>
+  <data name="ConfirmRestart" xml:space="preserve"><value>Khởi động lại {0}?</value></data>
+  <data name="ConfirmQuit" xml:space="preserve"><value>Thoát {0}?</value></data>
+  <data name="ConfirmHint" xml:space="preserve"><value>Dữ liệu chưa lưu trong app có thể bị mất.</value></data>
+  <data name="LevelOk" xml:space="preserve"><value>Bình thường</value></data>
+  <data name="LevelWarn" xml:space="preserve"><value>Cao</value></data>
+  <data name="LevelAlert" xml:space="preserve"><value>Quá cao</value></data>
+  <data name="StateStarting" xml:space="preserve"><value>Đang khởi động trình theo dõi…</value></data>
+  <data name="StateStopped" xml:space="preserve"><value>Trình theo dõi đã dừng</value></data>
+  <data name="StateRetry" xml:space="preserve"><value>Thử lại</value></data>
+  <data name="StateCoreMissing" xml:space="preserve"><value>Thiếu bloatwatch.exe cạnh app. Hãy cài lại.</value></data>
+  <data name="StateConfigError" xml:space="preserve"><value>config.toml bị lỗi nên đang dùng cấu hình mặc định: {0}</value></data>
+  <data name="FooterSettings" xml:space="preserve"><value>Cài đặt</value></data>
+  <data name="FooterQuit" xml:space="preserve"><value>Thoát bloatwatch</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Cài đặt bloatwatch</value></data>
+  <data name="SettingsGeneral" xml:space="preserve"><value>Chung</value></data>
+  <data name="SettingsApps" xml:space="preserve"><value>Ứng dụng</value></data>
+  <data name="SettingsInterval" xml:space="preserve"><value>Kiểm tra mỗi (giây)</value></data>
+  <data name="SettingsSeconds" xml:space="preserve"><value>{0} giây</value></data>
+  <data name="SettingsWarn" xml:space="preserve"><value>Cảnh báo từ (MB)</value></data>
+  <data name="SettingsAlert" xml:space="preserve"><value>Báo động từ (MB)</value></data>
+  <data name="SettingsThresholdsHint" xml:space="preserve"><value>Áp dụng cho mọi app không có ngưỡng riêng. Mức báo động sẽ hiện thông báo.</value></data>
+  <data name="SettingsLogin" xml:space="preserve"><value>Mở khi đăng nhập</value></data>
+  <data name="SettingsLoginFailed" xml:space="preserve"><value>Không đổi được chế độ mở khi đăng nhập: {0}</value></data>
+  <data name="SettingsSave" xml:space="preserve"><value>Lưu</value></data>
+  <data name="SettingsSaved" xml:space="preserve"><value>Đã lưu</value></data>
+  <data name="SettingsRevert" xml:space="preserve"><value>Hoàn tác</value></data>
+  <data name="SettingsLoading" xml:space="preserve"><value>Đang tải cài đặt…</value></data>
+  <data name="SettingsSaveFailed" xml:space="preserve"><value>Chưa lưu: {0}</value></data>
+  <data name="SettingsAddRunning" xml:space="preserve"><value>Thêm từ app đang chạy</value></data>
+  <data name="SettingsAddManual" xml:space="preserve"><value>Thêm thủ công</value></data>
+  <data name="SettingsRemove" xml:space="preserve"><value>Xoá</value></data>
+  <data name="SettingsName" xml:space="preserve"><value>Tên</value></data>
+  <data name="SettingsPatterns" xml:space="preserve"><value>Khớp</value></data>
+  <data name="SettingsPatternsHint" xml:space="preserve"><value>Mỗi dòng một chuỗi: một phần đường dẫn file thực thi, không phân biệt hoa thường. Tiến trình con cũng được tính.</value></data>
+  <data name="SettingsCustomThresholds" xml:space="preserve"><value>Ngưỡng riêng</value></data>
+  <data name="SettingsLaunch" xml:space="preserve"><value>Lệnh mở lại</value></data>
+  <data name="SettingsLaunchHint" xml:space="preserve"><value>Tuỳ chọn. Để trống thì mở lại đúng app đã thoát.</value></data>
+  <data name="SettingsNewApp" xml:space="preserve"><value>App mới</value></data>
+  <data name="SettingsNoSelection" xml:space="preserve"><value>Chọn một app</value></data>
+  <data name="SettingsPickTitle" xml:space="preserve"><value>App đang chạy</value></data>
+  <data name="SettingsPickFilter" xml:space="preserve"><value>Lọc</value></data>
+  <data name="SettingsPickEmpty" xml:space="preserve"><value>Không có app nào khớp.</value></data>
+  <data name="SettingsAdd" xml:space="preserve"><value>Thêm</value></data>
+  <data name="NotifyTitle" xml:space="preserve"><value>{0} đang dùng quá nhiều RAM</value></data>
+  <data name="NotifyBody" xml:space="preserve"><value>Đang dùng {0}, vượt ngưỡng báo động {1}.</value></data>
+</root>

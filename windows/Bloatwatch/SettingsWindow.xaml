@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="Bloatwatch.SettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="LoadingText" HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+
+        <NavigationView x:Name="Nav" Visibility="Collapsed" PaneDisplayMode="Left" IsSettingsVisible="False"
+                        IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" OpenPaneLength="200"
+                        SelectionChanged="OnNavigate">
+            <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="GeneralItem" Tag="general">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem x:Name="AppsItem" Tag="apps">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE71D;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <Grid Padding="24,16,24,16">
+                <ScrollViewer x:Name="GeneralPage">
+                    <StackPanel Spacing="16" MaxWidth="520" HorizontalAlignment="Left">
+                        <NumberBox x:Name="IntervalBox" Minimum="1" Maximum="600" SpinButtonPlacementMode="Inline" ValueChanged="OnGeneralChanged" />
+                        <NumberBox x:Name="WarnBox" Minimum="1" SpinButtonPlacementMode="Hidden" ValueChanged="OnGeneralChanged" />
+                        <NumberBox x:Name="AlertBox" Minimum="1" SpinButtonPlacementMode="Hidden" ValueChanged="OnGeneralChanged" />
+                        <TextBlock x:Name="ThresholdsHint" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <ToggleSwitch x:Name="LoginSwitch" Toggled="OnLoginToggled" />
+                        <TextBlock x:Name="LoginError" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                                   Foreground="{ThemeResource SystemFillColorCriticalBrush}" Visibility="Collapsed" />
+                    </StackPanel>
+                </ScrollViewer>
+
+                <Grid x:Name="AppsPage" Visibility="Collapsed" ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid RowSpacing="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ListView x:Name="AppsList" DisplayMemberPath="Name" SelectionMode="Single" SelectionChanged="OnAppSelected"
+                                  BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="4" />
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="4">
+                            <DropDownButton x:Name="AddButton">
+                                <FontIcon Glyph="&#xE710;" FontSize="14" />
+                                <DropDownButton.Flyout>
+                                    <MenuFlyout Placement="Bottom">
+                                        <MenuFlyoutItem x:Name="AddRunningItem" Click="OnAddRunning" />
+                                        <MenuFlyoutItem x:Name="AddManualItem" Click="OnAddManual" />
+                                    </MenuFlyout>
+                                </DropDownButton.Flyout>
+                            </DropDownButton>
+                            <Button x:Name="RemoveButton" Click="OnRemove">
+                                <FontIcon Glyph="&#xE738;" FontSize="14" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock x:Name="NoSelection" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <ScrollViewer x:Name="AppEditor" Grid.Column="1" Visibility="Collapsed">
+                        <StackPanel Spacing="12" MaxWidth="480" HorizontalAlignment="Left">
+                            <TextBox x:Name="NameBox" TextChanged="OnAppEdited" LostFocus="OnNameCommitted" />
+                            <TextBox x:Name="PatternsBox" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="80"
+                                     FontFamily="Consolas" TextChanged="OnAppEdited" />
+                            <TextBlock x:Name="PatternsHint" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            <ToggleSwitch x:Name="CustomSwitch" Toggled="OnCustomToggled" />
+                            <NumberBox x:Name="AppWarnBox" Minimum="1" SpinButtonPlacementMode="Hidden" ValueChanged="OnAppNumberChanged" />
+                            <NumberBox x:Name="AppAlertBox" Minimum="1" SpinButtonPlacementMode="Hidden" ValueChanged="OnAppNumberChanged" />
+                            <TextBox x:Name="LaunchBox" FontFamily="Consolas" TextChanged="OnAppEdited" />
+                            <TextBlock x:Name="LaunchHint" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Grid>
+        </NavigationView>
+
+        <Grid Grid.Row="1" Padding="16,10,16,12" ColumnSpacing="8"
+              BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="StatusText" VerticalAlignment="Center" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
+            <ProgressRing x:Name="SavingRing" Grid.Column="1" Width="16" Height="16" IsActive="False" />
+            <Button x:Name="RevertButton" Grid.Column="2" Click="OnRevert" />
+            <Button x:Name="SaveButton" Grid.Column="3" Click="OnSave" Style="{StaticResource AccentButtonStyle}" />
+        </Grid>
+    </Grid>
+</Window>

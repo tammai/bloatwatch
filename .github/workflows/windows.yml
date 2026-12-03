@@ -1,0 +1,35 @@
+name: windows
+
+# The WinUI 3 app builds only on Windows: this job is where it compiles. The view models also test on any OS.
+on:
+  pull_request:
+    paths:
+      - "windows/**"
+      - "core/**"
+      - ".github/workflows/windows.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: core (release, bundled beside the app)
+        run: cargo build --release --bin bloatwatch
+      - name: view-model tests
+        run: dotnet test windows/Bloatwatch.Tests
+      - name: WinUI app (x64)
+        run: dotnet build windows/Bloatwatch/Bloatwatch.csproj -c Release -p:Platform=x64

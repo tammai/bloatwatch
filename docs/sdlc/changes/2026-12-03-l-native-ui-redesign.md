@@ -74,10 +74,11 @@ Who it serves: the PRD's desktop users who keep Teams, Slack, Chrome and similar
 | AC-006 | macos/Tests/BloatwatchTests/PanelModelTests.swift › PanelModelTests.testRestartNeedsConfirmation | `swift test --package-path macos --filter PanelModelTests.testRestartNeedsConfirmation` |
 | AC-007 | macos/Tests/BloatwatchTests/SettingsModelTests.swift › SettingsModelTests.testSaveShowsCoreError | `swift test --package-path macos --filter SettingsModelTests.testSaveShowsCoreError` |
 | AC-008 | manual | notifications need a signed, running app and the OS notification centre; checked by hand on macOS (B2) and Windows (B3) |
-| AC-009 | manual | no .NET or Windows on the dev machine; CI's `windows-latest` job builds it and runs the view-model tests, and the UI is checked by hand on Windows |
+| AC-009 | windows/Bloatwatch.Tests/PanelViewModelTests.cs › PanelViewModelTests.HeaviestAppAndSortedRows | `dotnet test windows/Bloatwatch.Tests` |
 | AC-010 | src/linux_menu.rs › linux_menu::tests::row_label_shows_level_ram_cpu | `cargo test linux_menu::tests::row_label_shows_level_ram_cpu -- --exact` |
 | AC-012 | src/linux_menu.rs › linux_menu::tests::every_key_has_en_and_vi | `cargo test linux_menu::tests::every_key_has_en_and_vi -- --exact` |
 | AC-012 | macos/Tests/BloatwatchTests/LocalizationTests.swift › LocalizationTests.testEveryKeyHasEnglishAndVietnamese | `swift test --package-path macos --filter LocalizationTests` |
+| AC-012 | windows/Bloatwatch.Tests/LocalizationTests.cs › LocalizationTests.EveryKeyHasEnglishAndVietnamese | `dotnet test windows/Bloatwatch.Tests --filter LocalizationTests` |
 | AC-011 | manual | OS login-item registration can't run in a unit test; checked by hand on macOS and Windows |
 
 ## Definition of Done

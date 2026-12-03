@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="AppName" xml:space="preserve"><value>bloatwatch</value></data>
+  <data name="PanelHeaviest" xml:space="preserve"><value>Heaviest</value></data>
+  <data name="PanelNothingRunning" xml:space="preserve"><value>None of your tracked apps are running.</value></data>
+  <data name="PanelNotRunning" xml:space="preserve"><value>Not running ({0})</value></data>
+  <data name="RowDetail" xml:space="preserve"><value>CPU {0} · {1} processes</value></data>
+  <data name="RowDetailOne" xml:space="preserve"><value>CPU {0} · 1 process</value></data>
+  <data name="RowRestarting" xml:space="preserve"><value>Restarting…</value></data>
+  <data name="RowQuitting" xml:space="preserve"><value>Quitting…</value></data>
+  <data name="RowRestarted" xml:space="preserve"><value>Restarted</value></data>
+  <data name="RowQuitDone" xml:space="preserve"><value>Quit</value></data>
+  <data name="RowFailed" xml:space="preserve"><value>Failed: {0}</value></data>
+  <data name="ActionRestart" xml:space="preserve"><value>Restart</value></data>
+  <data name="ActionQuit" xml:space="preserve"><value>Quit</value></data>
+  <data name="ActionCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="ConfirmRestart" xml:space="preserve"><value>Restart {0}?</value></data>
+  <data name="ConfirmQuit" xml:space="preserve"><value>Quit {0}?</value></data>
+  <data name="ConfirmHint" xml:space="preserve"><value>Unsaved work in the app may be lost.</value></data>
+  <data name="LevelOk" xml:space="preserve"><value>Normal</value></data>
+  <data name="LevelWarn" xml:space="preserve"><value>High</value></data>
+  <data name="LevelAlert" xml:space="preserve"><value>Too high</value></data>
+  <data name="StateStarting" xml:space="preserve"><value>Starting the monitor…</value></data>
+  <data name="StateStopped" xml:space="preserve"><value>Monitor stopped</value></data>
+  <data name="StateRetry" xml:space="preserve"><value>Retry</value></data>
+  <data name="StateCoreMissing" xml:space="preserve"><value>bloatwatch.exe is missing next to the app. Reinstall it.</value></data>
+  <data name="StateConfigError" xml:space="preserve"><value>config.toml has an error, so the defaults are in use: {0}</value></data>
+  <data name="FooterSettings" xml:space="preserve"><value>Settings</value></data>
+  <data name="FooterQuit" xml:space="preserve"><value>Quit bloatwatch</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>bloatwatch settings</value></data>
+  <data name="SettingsGeneral" xml:space="preserve"><value>General</value></data>
+  <data name="SettingsApps" xml:space="preserve"><value>Apps</value></data>
+  <data name="SettingsInterval" xml:space="preserve"><value>Check every (seconds)</value></data>
+  <data name="SettingsSeconds" xml:space="preserve"><value>{0} s</value></data>
+  <data name="SettingsWarn" xml:space="preserve"><value>Warning at (MB)</value></data>
+  <data name="SettingsAlert" xml:space="preserve"><value>Alert at (MB)</value></data>
+  <data name="SettingsThresholdsHint" xml:space="preserve"><value>Used for every app without its own thresholds. Alert shows a notification.</value></data>
+  <data name="SettingsLogin" xml:space="preserve"><value>Launch at sign-in</value></data>
+  <data name="SettingsLoginFailed" xml:space="preserve"><value>Couldn't change launch at sign-in: {0}</value></data>
+  <data name="SettingsSave" xml:space="preserve"><value>Save</value></data>
+  <data name="SettingsSaved" xml:space="preserve"><value>Saved</value></data>
+  <data name="SettingsRevert" xml:space="preserve"><value>Revert</value></data>
+  <data name="SettingsLoading" xml:space="preserve"><value>Loading settings…</value></data>
+  <data name="SettingsSaveFailed" xml:space="preserve"><value>Not saved: {0}</value></data>
+  <data name="SettingsAddRunning" xml:space="preserve"><value>Add from running apps</value></data>
+  <data name="SettingsAddManual" xml:space="preserve"><value>Add manually</value></data>
+  <data name="SettingsRemove" xml:space="preserve"><value>Remove</value></data>
+  <data name="SettingsName" xml:space="preserve"><value>Name</value></data>
+  <data name="SettingsPatterns" xml:space="preserve"><value>Match</value></data>
+  <data name="SettingsPatternsHint" xml:space="preserve"><value>One per line: part of the app's executable path, any case. Child processes count too.</value></data>
+  <data name="SettingsCustomThresholds" xml:space="preserve"><value>Own thresholds</value></data>
+  <data name="SettingsLaunch" xml:space="preserve"><value>Relaunch command</value></data>
+  <data name="SettingsLaunchHint" xml:space="preserve"><value>Optional. Leave empty to reopen the app it quit.</value></data>
+  <data name="SettingsNewApp" xml:space="preserve"><value>New app</value></data>
+  <data name="SettingsNoSelection" xml:space="preserve"><value>Select an app</value></data>
+  <data name="SettingsPickTitle" xml:space="preserve"><value>Running apps</value></data>
+  <data name="SettingsPickFilter" xml:space="preserve"><value>Filter</value></data>
+  <data name="SettingsPickEmpty" xml:space="preserve"><value>No matching apps.</value></data>
+  <data name="SettingsAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="NotifyTitle" xml:space="preserve"><value>{0} is using too much memory</value></data>
+  <data name="NotifyBody" xml:space="preserve"><value>{0} in use, above its {1} alert threshold.</value></data>
+</root>

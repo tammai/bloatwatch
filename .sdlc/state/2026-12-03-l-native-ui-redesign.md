@@ -10,8 +10,8 @@ Started: 2026-12-03
 Base: 4d4b3ac
 Owner: tammai.it@gmail.com
 Tool: claude-code
-Verified: 04e2147 tree 38d676d5176fa961c0e51273c12d98609efae866
-Slice: B2   Slice base: 04e2147   Slice gates: none
+Verified: 4af8de2 tree e8df5428989e6d363b2d2c6566988580d4269b5d
+Slice: B3   Slice base: 4af8de2   Slice gates: none
 Current: Stage 2 – Build
 
 ## Stages
@@ -33,7 +33,9 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - Swift tests use Swift Testing (no XCTest with CLT); Package.swift loads the Testing macro library in-process under CLT, since the plugin server flakes. `@State` doesn't compile with CLT (SwiftUI macro plugin missing): views use `LocalState`
 - AC-012 now has a macOS row too and is checked at B4 (its Linux row's file); B3 adds the Windows strings and could add a third row
 - Manual checks still open for Review: AC-008 notifications, AC-011 login item, the Settings window look (only the panel was seen running)
-- B3 next: WinUI 3 in windows/, built only by the windows-latest CI job
+- B3 done: windows/Bloatwatch.Core (portable net8.0: protocol, view models, .resw reader) is tested on this Mac with the .NET 8 SDK in `~/.dotnet` (put it on PATH for `dotnet test windows/Bloatwatch.Tests`). The WinUI project (windows/Bloatwatch) has NEVER been compiled: the user chose no push, so the first push runs windows.yml and may report XAML or API errors to fix before Review. Not handled: a toast clicked while the app isn't running only starts the app; login item is the HKCU Run key
+- AC-012 now has macOS and Windows rows; both pass; all three run at B4 once src/linux_menu.rs exists
+- B4 next: Linux tray menu in src/linux_menu.rs (row label level/RAM/CPU, en/vi `match` table), "Settings…" opens config.toml
 
 ## Tasks
 1. **B1 Core workspace and --serve JSON-lines protocol** — AC-001 AC-002 AC-003 AC-004
@@ -54,9 +56,12 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - `macos/Tests/BloatwatchTests/PanelModelTests.swift` sha256:4f49fc458973f08aaf9ed16541f7d20d441b811eb0bb9f5597f5889b16dff6b5
 - `macos/Tests/BloatwatchTests/SettingsModelTests.swift` sha256:47e706818f50ed99cb666f1aef70e62d1c0eaab771af4635f1733ea6396108b7
 - `tests/serve_cli.rs` sha256:7cbf569dfeb965bfb9ed2638296c3bf888f6b43a1f3b3b2308ac760eaa4665c3
+- `windows/Bloatwatch.Tests/PanelViewModelTests.cs` sha256:f01edfac6ce1f430e24587672b80d65524d4ec5a37cbf614414a8a73cc05b1be
 
 ## Gate log
 - 2026-12-03 Stage 1: pass — plan approved by the user (architecture: helper process + JSON; Constitution IV amend; en+vi localized)
+- 2026-12-03 B3: user chose to install the .NET 8 SDK into ~/.dotnet and test the view models locally; nothing pushed, so the WinUI project itself isn't compiled until a push runs windows.yml
+- 2026-12-03 B3: user approved committing .github/workflows/windows.yml
 
 ## Deviations
 - 2026-12-03 test-change core/src/serve.rs What: the Chrome fixture gets alert_mb 6000. Why: warn 3000 with the inherited alert 2500 is itself an invalid config, which save_config correctly rejects; same values as config.example.toml
@@ -68,6 +73,11 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - 2026-12-03 .gitignore What: ignore /macos/.build and /macos/build. Why: SwiftPM's build folder and bundle.sh's output. Effect: none on the Rust build
 - 2026-12-03 task 3 What: Windows files not touched yet. Why: they are B3's; task 3 shares AC-008, AC-011 and AC-012 with B2, so drift expects them now. Effect: none, B3 writes them
 - 2026-12-03 macos/Sources/Bloatwatch/PanelView.swift What: view-local state through a small LocalState ObservableObject instead of @State. Why: @State is a macro in the macOS 27 SDK and the Command Line Tools ship no SwiftUI macro plugin, so @State doesn't compile here. Effect: same behaviour
+- 2026-12-03 windows core windows/Bloatwatch.Core/Bloatwatch.Core.csproj windows/Bloatwatch.Core/Protocol.cs windows/Bloatwatch.Core/CoreConnection.cs windows/Bloatwatch.Core/PanelViewModel.cs windows/Bloatwatch.Core/SettingsViewModel.cs windows/Bloatwatch.Core/Strings.cs windows/Bloatwatch.Tests/Bloatwatch.Tests.csproj windows/Bloatwatch.Tests/PanelViewModelTests.cs windows/Bloatwatch.Tests/SettingsViewModelTests.cs windows/Bloatwatch.Tests/LocalizationTests.cs What: a portable net8.0 library for the protocol client, view models and strings, plus an xUnit project. Why: there is no Windows here; the user chose to install .NET locally, and only a portable library builds and tests on a Mac. Effect: the WinUI project holds views, tray, toasts and the login item only; plan-B3.md lists the files
+- 2026-12-03 winui files windows/Bloatwatch/App.xaml windows/Bloatwatch/App.xaml.cs windows/Bloatwatch/FlyoutWindow.xaml windows/Bloatwatch/FlyoutWindow.xaml.cs windows/Bloatwatch/SettingsWindow.xaml windows/Bloatwatch/SettingsWindow.xaml.cs windows/Bloatwatch/Toasts.cs windows/Bloatwatch/LoginItem.cs windows/Bloatwatch/Strings/en-US/Resources.resw windows/Bloatwatch/Strings/vi-VN/Resources.resw windows/.gitignore What: the files task 3's globs stand for, plus a .gitignore for bin/obj. Why: drift matches exact paths. Effect: none
+- 2026-12-03 windows/Bloatwatch/LoginItem.cs What: launch at sign-in through the HKCU Run key, not a StartupTask. Why: StartupTask needs a packaged (MSIX) app and the shell is unpackaged; packaging is out of scope. Effect: same toggle for the user
+- 2026-12-03 windows/Bloatwatch/Bloatwatch.csproj What: the WinUI project is not compiled in this part. Why: it needs Windows; the user chose local .NET only and no push, so windows.yml first builds it on a push. Effect: XAML and WinUI API mistakes can surface in that first CI run; the view models it uses are tested here
+- 2026-12-03 AC-009 What: the manual row became a test row (the view-model suite, dotnet test windows/Bloatwatch.Tests); AC-012 got a Windows row and left B3's backlog row like B2's. Why: verify refuses a red step on an AC with a manual row; AC-012's Linux row can't pass before B4. Effect: the WinUI look is still checked by hand on Windows
 
 ## Open questions
 -
