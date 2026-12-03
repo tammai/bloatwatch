@@ -1,12 +1,10 @@
 #![cfg_attr(windows, windows_subsystem = "windows")] // không bật cửa sổ console trên Windows
 
-mod config;
-mod control;
 mod icon;
-mod monitor;
 
-use config::Config;
-use monitor::{fmt_mem, AppStats, Level, Sampler};
+use bloatwatch_core::config::{self, Config};
+use bloatwatch_core::control;
+use bloatwatch_core::monitor::{fmt_mem, AppStats, Level, Sampler};
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};

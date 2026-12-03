@@ -55,7 +55,7 @@ fn default_alert() -> u64 {
     2500
 }
 
-pub const DEFAULT_CONFIG: &str = include_str!("../config.example.toml");
+pub const DEFAULT_CONFIG: &str = include_str!("../../config.example.toml");
 
 pub fn config_path() -> PathBuf {
     if let Some(p) = std::env::var_os("BLOATWATCH_CONFIG") {

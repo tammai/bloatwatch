@@ -1,6 +1,6 @@
 //! Icon tray vẽ bằng code (chấm tròn đổi màu theo mức), khỏi phải kèm file ảnh.
 
-use crate::monitor::Level;
+use bloatwatch_core::monitor::Level;
 use tray_icon::Icon;
 
 const SIZE: u32 = 32;
