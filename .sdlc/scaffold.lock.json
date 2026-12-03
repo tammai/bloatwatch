@@ -113,6 +113,16 @@
       "class": "seeded",
       "sha256": "d7f4d41d1230d4c7b1b6de2b58597556b9783ab160ba8cf2471a79e8e9934cd2",
       "template": "templates/project/hookify/sdlc-ui-hardcoded-values.md"
+    },
+    ".github/workflows/sdlc-verify.yml": {
+      "class": "seeded",
+      "sha256": "6b7672c891004967efeec2383d13e8c7c9f0b92f3d1e831cad30a69a61f4c50a",
+      "template": "builtin:ci"
+    },
+    ".sdlc/ci/invariants.py": {
+      "class": "seeded",
+      "sha256": "5d8b4e7a17c442f9a95b49258b621c12f2ca3b031a0eab1402a942c75c3e1ebc",
+      "template": "templates/project/ci/invariants.py"
     }
   },
   "merged": {
