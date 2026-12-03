@@ -1,6 +1,8 @@
 <!--
 Sync report
-Version: (none) → 1.0.0 (first ratification)
+Version: 1.0.0 → 1.1.0 (IV reworded for native UI shells: the 2 MB budget applies to the core binary; shells get
+  their own 10 MB budget). MINOR: guidance materially expanded, nothing removed.
+Previous: (none) → 1.0.0 (first ratification)
 Principles added: I. User Stays in Control, II. Cross-Platform Parity, III. Test the Logic, IV. Small and Cheap,
   V. Simplicity (sdlc default), VI. Lean Dependencies
 Removed: none. VII. Release dropped (no deploy target recorded).
@@ -26,9 +28,9 @@ Pure logic (config parsing and defaults, pattern matching, process-tree grouping
 Rationale: the OS and GUI parts are hard to test automatically, so the decisions have to live where tests can reach them.
 
 ### IV. Small and Cheap
-The release binary SHOULD stay under 2 MB and MUST NOT embed a webview or a browser engine. One sampling pass MUST NOT block the event loop noticeably, and bloatwatch's own memory SHOULD stay well under 50 MB. A change that grows the binary by more than 20% MUST state why.
+The core binary (`bloatwatch`, which also runs the Linux tray and `--serve`) SHOULD stay under 2 MB. A native UI shell (the macOS SwiftUI app, the Windows WinUI 3 app) SHOULD stay under 10 MB, framework-dependent on Windows. Nothing MAY embed a webview or a browser engine. One sampling pass MUST NOT block the event loop or the UI noticeably, and bloatwatch's own memory, core and shell together, SHOULD stay well under 50 MB. A change that grows either binary by more than 20% MUST state why.
 
-Rationale: a watchdog for bloated apps that is itself bloated defeats its purpose.
+Rationale: a watchdog for bloated apps that is itself bloated defeats its purpose. Native shells cost some size, so they get their own budget.
 
 ### V. Simplicity
 Changes MUST be the smallest that meet the acceptance criteria. New abstractions, options, configuration, public exports and dependencies MUST be justified by a current requirement, not a possible future one; an abstraction with a single implementation needs a written reason. Comments MUST explain *why*, never restate the code or its change history; doc comments are for exported API and are one line unless the contract needs more.
@@ -47,4 +49,4 @@ Rationale: users' config files outlive releases, and every crate adds size and s
 
 This constitution overrides other practices in this repo. Amendments are made through `/sdlc:project-constitution`, with a version bump (MAJOR: a principle removed or redefined; MINOR: one added or expanded; PATCH: wording). Reviews check changes against it; a MUST violation blocks the change.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03
+**Version**: 1.1.0 | **Ratified**: 2026-12-03 | **Last Amended**: 2026-12-03

@@ -9,7 +9,9 @@
       "Bash(cargo fetch:*)",
       "Bash(cargo test:*)",
       "Bash(cargo clippy --all-targets -- -D warnings:*)",
-      "Bash(cargo build --release:*)"
+      "Bash(cargo build --release:*)",
+      "Bash(cargo test --workspace:*)",
+      "Bash(cargo clippy --workspace --all-targets -- -D warnings:*)"
     ]
   },
   "extraKnownMarketplaces": {

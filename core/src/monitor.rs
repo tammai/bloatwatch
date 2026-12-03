@@ -1,9 +1,11 @@
 use crate::config::{AppConfig, Config};
 use std::collections::{HashMap, HashSet, VecDeque};
+use serde::Serialize;
 use std::path::PathBuf;
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Level {
     Ok,
     Warn,
@@ -32,6 +34,12 @@ impl AppStats {
 pub struct Sampler {
     sys: System,
     ncpu: f32,
+}
+
+impl Default for Sampler {
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 impl Sampler {
@@ -70,6 +78,19 @@ impl Sampler {
             .iter()
             .map(|app| self.stats_for(app, cfg, procs, &children, &exes))
             .collect()
+    }
+
+    /// Distinct executable paths seen at the last sample, for picking an app to watch.
+    pub fn exe_paths(&self) -> Vec<String> {
+        let mut paths: Vec<String> = self
+            .sys
+            .processes()
+            .values()
+            .filter_map(|p| Some(p.exe()?.to_string_lossy().into_owned()))
+            .collect();
+        paths.sort();
+        paths.dedup();
+        paths
     }
 
     fn stats_for(

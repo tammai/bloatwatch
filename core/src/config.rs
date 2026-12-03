@@ -1,7 +1,7 @@
-use serde::Deserialize;
-use std::path::PathBuf;
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 pub struct Config {
     /// Chu kỳ lấy mẫu (giây)
     #[serde(default = "default_interval")]
@@ -16,21 +16,23 @@ pub struct Config {
     pub apps: Vec<AppConfig>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 pub struct AppConfig {
     pub name: String,
     /// Chuỗi con (không phân biệt hoa thường) trong đường dẫn file thực thi.
     /// Process khớp + toàn bộ process con của nó được tính là một app.
     #[serde(rename = "match")]
     pub patterns: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub warn_mb: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alert_mb: Option<u64>,
     /// Lệnh mở lại app (chạy qua `sh -c` / `cmd /C`). Bỏ trống thì tự đoán.
-    #[allow(dead_code)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub launch_macos: Option<String>,
-    #[allow(dead_code)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub launch_windows: Option<String>,
-    #[allow(dead_code)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub launch_linux: Option<String>,
 }
 
@@ -77,7 +79,58 @@ pub fn load() -> Result<Config, String> {
         let _ = std::fs::write(&path, DEFAULT_CONFIG);
     }
     let text = std::fs::read_to_string(&path).unwrap_or_else(|_| DEFAULT_CONFIG.to_string());
-    toml::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+    parse(&text, &path)
+}
+
+pub fn load_from(path: &Path) -> Result<Config, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    parse(&text, path)
+}
+
+fn parse(text: &str, path: &Path) -> Result<Config, String> {
+    toml::from_str(text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+/// Rejects a config the monitor can't use; the message names the offending app or key.
+pub fn validate(cfg: &Config) -> Result<(), String> {
+    if cfg.interval_secs == 0 {
+        return Err("interval_secs must be at least 1".into());
+    }
+    if cfg.alert_mb < cfg.warn_mb {
+        return Err(format!("alert_mb ({}) is below warn_mb ({})", cfg.alert_mb, cfg.warn_mb));
+    }
+    let mut names = std::collections::HashSet::new();
+    for app in &cfg.apps {
+        let name = app.name.trim();
+        if name.is_empty() {
+            return Err("an app has an empty name".into());
+        }
+        if !names.insert(name.to_lowercase()) {
+            return Err(format!("two apps are named \"{name}\""));
+        }
+        if app.patterns.is_empty() || app.patterns.iter().any(|p| p.trim().is_empty()) {
+            return Err(format!("{name}: match needs at least one non-empty pattern"));
+        }
+        let warn = app.warn_mb.unwrap_or(cfg.warn_mb);
+        let alert = app.alert_mb.unwrap_or(cfg.alert_mb);
+        if alert < warn {
+            return Err(format!("{name}: alert_mb ({alert}) is below warn_mb ({warn})"));
+        }
+    }
+    Ok(())
+}
+
+/// Validates, then replaces the file through a temp file so a crash never leaves it half-written.
+pub fn save_to(cfg: &Config, path: &Path) -> Result<(), String> {
+    validate(cfg)?;
+    let text = toml::to_string(cfg).map_err(|e| format!("cannot write config: {e}"))?;
+    let tmp = path.with_extension("toml.tmp");
+    std::fs::write(&tmp, text)
+        .and_then(|()| std::fs::rename(&tmp, path))
+        .map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            format!("{}: {e}", path.display())
+        })
 }
 
 pub fn default_config() -> Config {

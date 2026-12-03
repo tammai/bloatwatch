@@ -217,6 +217,10 @@ fn main() {
         Ok(c) => (c, None),
         Err(e) => (config::default_config(), Some(e)),
     };
+    if std::env::args().any(|a| a == "--serve") {
+        bloatwatch_core::serve::run(cfg, config::config_path(), cfg_error);
+        return;
+    }
     if std::env::args().any(|a| a == "--print") {
         if let Some(e) = &cfg_error {
             eprintln!("Config lỗi, dùng mặc định: {e}");
