@@ -14,10 +14,12 @@ Product background: [../docs/sdlc/prd.md](../docs/sdlc/prd.md) · rules: [../doc
 -
 
 ## Decisions
--
+- [decisions/native-shells-over-serve.md](decisions/native-shells-over-serve.md) — native UIs are thin shells over `bloatwatch --serve`
 
 ## Gotchas
--
+- [gotchas/macos-swift-with-command-line-tools.md](gotchas/macos-swift-with-command-line-tools.md) — XCTest, @State, Swift Testing macros without Xcode selected
+- [gotchas/cargo-test-filter-exits-zero.md](gotchas/cargo-test-filter-exits-zero.md) — a test filter matching nothing passes; grep for 1 passed
+- [gotchas/winui-unpackaged-build.md](gotchas/winui-unpackaged-build.md) — EnableMsixTooling for dotnet build; WinUI compiles only in CI
 
 ## Runbooks
 -

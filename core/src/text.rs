@@ -93,7 +93,7 @@ impl Msg {
         Msg::LaunchFailed { app: app.into(), what, kind: e.kind(), error: e.to_string() }
     }
 
-    /// The CLI's text: Vietnamese, with a launch failure kept as the raw `program: OS error` it always printed.
+    /// The CLI's text: Vietnamese, and a launch failure as the raw `program: OS error` that scripts parse.
     pub fn cli_text(&self) -> String {
         match self {
             Msg::LaunchFailed { what: Some(what), error, .. } => format!("{what}: {error}"),

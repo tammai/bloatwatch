@@ -1,5 +1,5 @@
 # 2026-12-03-l-native-ui-redesign
-Status: active
+Status: done
 Process: 3
 Change: docs/sdlc/changes/2026-12-03-l-native-ui-redesign.md   (this feature's record for people)
 Track: L   (sized up because: several distinct parts (core protocol, macOS app, Windows app, Linux menu); approach had open choices; footprint: 30 files)
@@ -10,14 +10,14 @@ Started: 2026-12-03
 Base: 4d4b3ac
 Owner: tammai.it@gmail.com
 Tool: claude-code
-Verified: ff042e7 tree 3aa5d1e713fc0cf2f86413870e26c88b0d61ffee
+Verified: 07bfec6 tree b228fbc442846464b87ab81248c42f39e18165a4
 Slice: B4   Slice base: e3188c6   Slice gates: none
-Current: Stage 2 – Build
+Current: Stage 4 – Ship
 
 ## Stages
 - [x] 1 Define   — the change file, the plan sections below
 - [x] 2 Build
-- [ ] 3 Review   — the change file's ## Review
+- [x] 3 Review   — the change file's ## Review
 - [ ] 4 Ship     — PR: (Learn: knowledge, recurring-defects.md)
 
 ## How the build runs
@@ -77,6 +77,8 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - 2026-12-03 review r1: user chose H4 fix = core takes --lang; H5 = push the branch so windows.yml builds the WinUI app
 - 2026-12-03 Stage 2: pass
 - 2026-12-03 Review cap: user chose fix and re-review (round 3) for R2-H1, R2-H2 plus R2-M1..M4; R2-M5 and lows ticketed. CLI launch-failure text stays as is.
+- 2026-12-03 Stage 2: pass
+- 2026-12-03 Stage 3: pass
 
 ## Deviations
 - 2026-12-03 test-change core/src/serve.rs What: the Chrome fixture gets alert_mb 6000. Why: warn 3000 with the inherited alert 2500 is itself an invalid config, which save_config correctly rejects; same values as config.example.toml

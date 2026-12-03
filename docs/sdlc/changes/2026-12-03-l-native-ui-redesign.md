@@ -83,10 +83,10 @@ Who it serves: the PRD's desktop users who keep Teams, Slack, Chrome and similar
 
 ## Definition of Done
 
-- [ ] README updated where user-visible behaviour, config keys or CLI flags changed
-- [ ] config.example.toml and default_config updated when a config key is added or changed
-- [ ] Release build run by hand on the developer's OS, tray or --print output checked
-- [ ] README roadmap checkbox ticked when a roadmap item ships
+- [x] README updated where user-visible behaviour, config keys or CLI flags changed — the "Giao diện" section, `--serve --lang`, the `.bak` backup, duplicate names
+- [x] config.example.toml and default_config updated when a config key is added or changed — n/a: no config key added or changed
+- [x] Release build run by hand on the developer's OS, tray or --print output checked — `cargo build --release` on macOS, `--print` lists Microsoft Teams at 1.4 GB; the macOS app bundle was run and its panel checked by screenshot
+- [x] README roadmap checkbox ticked when a roadmap item ships — n/a: no roadmap item ships (packaging and autostart-in-menu stay open)
 
 ## Must never break
 
@@ -112,3 +112,51 @@ Who it serves: the PRD's desktop users who keep Teams, Slack, Chrome and similar
 - Running `rustfmt` over the existing code.
 
 ## Review
+
+**What fired.** Code review, because the track is L, the change adds to the public surface (`--serve`, `--lang`, a protocol) and the diff is large. Security review didn't fire: no auth, secrets or PII, and launch commands still come only from the user's own config. UI review didn't fire: no `areas.ui` is configured. Every round used `sdlc:code-reviewer` (opus).
+
+**Verdicts.**
+- Round 1, full review: FAIL on H1–H5, M1–M10 and L1–L8.
+- Round 2, closing check: FAIL on R2-H1 and R2-H2. That reached the review round cap; the user chose to fix and check again.
+- Round 3: PASS, with no high or medium findings.
+
+**High findings and their fixes.**
+- **H1.** A broken config.toml loaded as the defaults, and the first save from Settings overwrote it. Fix: the core now reports `config_error` (on the panel banner and in Settings on both platforms) and keeps the file as `config.toml.bak` before the first save.
+- **R2-H1.** Same problem for a file that exists but can't be read as text. Fix: `load_or_create` treats only a missing file as the defaults; any other read error goes the same way as H1. Tested with a Latin-1 file, whose backup is byte-identical.
+- **H2.** A non-UTF-8 line on stdin ended the serve loop. Fix: lines are read as bytes, and a bad line gets a `NotUtf8` error reply. Tested through the binary.
+- **H3.** config.toml wasn't written atomically. Fix: a per-process temp file, `sync_all`, rename, then a directory fsync. A symlinked config stays a symlink. Round 2's M1 extended this: the `.bak` is synced before config.toml is replaced.
+- **H4.** Core error texts came in one language only. Fix, the user's decision: the shells run `--serve --lang en|vi` and the core uses one en/vi table (`core/src/text.rs`).
+- **R2-H2.** A failed reopen showed the raw OS error. Fix: launch failures now name the app in English or Vietnamese. The CLI keeps its old `<exe>: <OS error>` text (user decision, tested).
+- **H5.** The WinUI app had never been compiled. Fix: `.github/workflows/windows.yml` builds the core, runs the view-model tests and builds the WinUI app on windows-latest. The latest run passed (47042708956).
+
+**Bugs fixed in the same rounds.**
+- Round 1: M1–M10 (double actions, a fresh sample after save, the OS language on Windows, the Settings load error with Retry, closing or Alt+F4 on the flyout, tray menu commands, a missing style, duplicate app names, SIGPIPE, the tray-click debounce), L1, L3, L4, L6, L7, F1 and F2.
+- Round 2: M2 (a test that depended on the OS language), M3 (reopened apps get null stdio, so they can't write into the protocol), M4 (the Windows banner now has its own row instead of covering Settings), plus fix-in-passing items FP1 and FP2.
+
+**Tickets** (not bugs in this change's code paths, or hardening the brief didn't ask for):
+- L2: AC-004 can take longer than one interval while a restart runs.
+- L5: a Windows toast's Restart does nothing when the app wasn't running.
+- L8: the serve loop's action path has no test.
+- R2-M5: the `config_error` detail is the raw toml or io text.
+- R2-L1: the panel banner stays up after a backup save.
+- R2-L2: on Windows, a stale draft can hide a later load error.
+- R2-L3: a failed directory fsync after the rename reports "not saved".
+- R2-L4: the Rust tray on macOS reads `AppleLocale`, not `AppleLanguages`.
+- R2-L5: the busy set is keyed by name.
+- R3-L1: a config.toml the user can't read gets a "can't write .bak" message.
+- R3-L2: on Windows, a reopened app may inherit the core's pipe handles.
+- R3-L3: an 8 px gap above Windows Settings while the banner is closed.
+
+**Drift.** Every file outside the plan is in Deviations: the review-round fix lists, the AC table edits the user accepted at the trust anchor, the AC-012 red step taken with `text()` stubbed, and the `test-change` records for `core/src/serve.rs`, each re-proved with `verify.py red --at 4d4b3ac`.
+
+**Manual checks still open.**
+- AC-008 (toast actions) and AC-011 (launch at sign-in) need a check by hand on Windows and macOS.
+- The macOS Settings window was only checked by reading the code. The menu bar panel was checked by screenshot.
+- The WinUI flyout and Settings are compiled by CI but untested by hand, including M6 and M10 from round 1.
+
+**Lessons filed.**
+- [knowledge/decisions/native-shells-over-serve.md](../../../knowledge/decisions/native-shells-over-serve.md)
+- [knowledge/gotchas/macos-swift-with-command-line-tools.md](../../../knowledge/gotchas/macos-swift-with-command-line-tools.md)
+- [knowledge/gotchas/cargo-test-filter-exits-zero.md](../../../knowledge/gotchas/cargo-test-filter-exits-zero.md)
+- [knowledge/gotchas/winui-unpackaged-build.md](../../../knowledge/gotchas/winui-unpackaged-build.md)
+- Seven lines in [docs/sdlc/recurring-defects.md](../recurring-defects.md)
