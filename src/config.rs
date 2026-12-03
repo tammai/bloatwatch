@@ -83,3 +83,27 @@ pub fn load() -> Result<Config, String> {
 pub fn default_config() -> Config {
     toml::from_str(DEFAULT_CONFIG).expect("config mặc định phải hợp lệ")
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn example_config_parses() {
+        let cfg = default_config();
+        assert!(!cfg.apps.is_empty());
+        let chrome = cfg.apps.iter().find(|a| a.name == "Google Chrome").unwrap();
+        assert_eq!((chrome.warn_mb, chrome.alert_mb), (Some(3000), Some(6000)));
+        assert!(cfg.apps.iter().all(|a| !a.patterns.is_empty()));
+    }
+
+    #[test]
+    fn defaults_apply_when_missing() {
+        let cfg: Config = toml::from_str("[[apps]]\nname = \"X\"\nmatch = [\"x\"]\n").unwrap();
+        assert_eq!((cfg.interval_secs, cfg.warn_mb, cfg.alert_mb), (10, 1500, 2500));
+        assert_eq!(cfg.apps[0].warn_mb, None);
+
+        let empty: Config = toml::from_str("").unwrap();
+        assert!(empty.apps.is_empty());
+    }
+}
