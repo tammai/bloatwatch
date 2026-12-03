@@ -36,23 +36,32 @@ final class ProcessTransport: CoreTransport {
         return nil
     }
 
+    /// The core answers in the UI's language.
+    static func arguments(language: String) -> [String] {
+        ["--serve", "--lang", language]
+    }
+
     func start() throws {
         guard let url = Self.helperURL(), FileManager.default.isExecutableFile(atPath: url.path) else {
             throw CoreError.helperMissing
         }
         let process = Process()
         process.executableURL = url
-        process.arguments = ["--serve"]
+        process.arguments = Self.arguments(language: L10n.current)
         let stdin = Pipe(), stdout = Pipe()
         process.standardInput = stdin
         process.standardOutput = stdout
         buffer = Data()
         stdout.fileHandleForReading.readabilityHandler = { [weak self] handle in
             let chunk = handle.availableData
+            // Empty means EOF: without this the handler keeps firing until the termination handler runs
+            if chunk.isEmpty {
+                handle.readabilityHandler = nil
+                return
+            }
             DispatchQueue.main.async { self?.consume(chunk) }
         }
         process.terminationHandler = { [weak self] p in
-            stdout.fileHandleForReading.readabilityHandler = nil
             let reason = p.terminationReason == .uncaughtSignal
                 ? "signal \(p.terminationStatus)" : "exit code \(p.terminationStatus)"
             DispatchQueue.main.async {
@@ -141,7 +150,8 @@ final class CoreConnection {
             onSnapshot?(message.apps ?? [], message.heaviest)
         case "result":
             guard let id = message.id, let callback = pending.removeValue(forKey: id) else { return }
-            callback(Reply(ok: message.ok ?? false, error: message.error, config: message.config, processes: message.processes))
+            callback(Reply(ok: message.ok ?? false, error: message.error, config: message.config,
+                           processes: message.processes, configError: message.configError, backup: message.backup))
         case "config_error":
             onConfigError?(message.error ?? "")
         default:

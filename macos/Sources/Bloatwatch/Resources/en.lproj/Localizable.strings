@@ -37,6 +37,8 @@
 "settings.saved" = "Saved";
 "settings.revert" = "Revert";
 "settings.loading" = "Loading settings…";
+"settings.brokenConfig" = "config.toml couldn't be read (%@), so these are the defaults. Saving replaces the file and keeps the old one as config.toml.bak.";
+"settings.backup" = "Saved. The old file is kept at %@.";
 "settings.saveFailed" = "Not saved: %@";
 "settings.addRunning" = "Add from Running Apps…";
 "settings.addManual" = "Add Manually";

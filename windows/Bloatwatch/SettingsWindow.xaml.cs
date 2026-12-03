@@ -26,6 +26,7 @@ public sealed partial class SettingsWindow : Window
         };
 
         LoadingText.Text = App.Text[S.SettingsLoading];
+        RetryButton.Content = App.Text[S.StateRetry];
         GeneralItem.Content = App.Text[S.SettingsGeneral];
         AppsItem.Content = App.Text[S.SettingsApps];
         IntervalBox.Header = App.Text[S.SettingsInterval];
@@ -51,7 +52,8 @@ public sealed partial class SettingsWindow : Window
 
         settings.PropertyChanged += (_, e) =>
         {
-            if (e.PropertyName == nameof(SettingsViewModel.Draft)) LoadDraft();
+            if (e.PropertyName is nameof(SettingsViewModel.Draft) or nameof(SettingsViewModel.LoadError)
+                or nameof(SettingsViewModel.ConfigError)) LoadDraft();
             else if (e.PropertyName == nameof(SettingsViewModel.Selected)) LoadSelected();
             RefreshBar();
         };
@@ -69,8 +71,13 @@ public sealed partial class SettingsWindow : Window
     private void LoadDraft()
     {
         var draft = _settings.Draft;
-        LoadingText.Visibility = Ui.Visible(draft is null);
+        var loadError = _settings.LoadError;
+        LoadingText.Visibility = Ui.Visible(draft is null && loadError is null);
+        LoadErrorPanel.Visibility = Ui.Visible(draft is null && loadError is not null);
+        LoadErrorText.Text = loadError ?? "";
         Nav.Visibility = Ui.Visible(draft is not null);
+        BrokenConfigBar.IsOpen = draft is not null && _settings.ConfigError is not null;
+        BrokenConfigBar.Message = _settings.ConfigError is { } broken ? App.Text.Format(S.SettingsBrokenConfig, broken) : "";
         if (draft is null) return;
         _loading = true;
         IntervalBox.Value = draft.IntervalSecs;
@@ -125,7 +132,8 @@ public sealed partial class SettingsWindow : Window
         }
         else
         {
-            StatusText.Text = _settings.SavedAt is not null && !_settings.IsDirty ? App.Text[S.SettingsSaved] : "";
+            StatusText.Text = _settings.SavedAt is null || _settings.IsDirty ? ""
+                : _settings.Backup is { } backup ? App.Text.Format(S.SettingsBackup, backup) : App.Text[S.SettingsSaved];
             StatusText.Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
         }
     }
@@ -249,6 +257,7 @@ public sealed partial class SettingsWindow : Window
     }
 
     private void OnRevert(object sender, RoutedEventArgs e) => _settings.Revert();
+    private void OnRetry(object sender, RoutedEventArgs e) => _settings.Retry();
 
     private void OnSave(object sender, RoutedEventArgs e)
     {

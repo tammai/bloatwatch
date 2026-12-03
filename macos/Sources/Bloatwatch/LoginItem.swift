@@ -3,7 +3,8 @@ import ServiceManagement
 
 /// Launch at login, registered with the OS (needs the app to run from its .app bundle).
 enum LoginItem {
-    static var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
+    /// Waiting for the user's approval in System Settings counts as on, so turning the toggle off unregisters it.
+    static var isEnabled: Bool { [.enabled, .requiresApproval].contains(SMAppService.mainApp.status) }
 
     static func set(_ enabled: Bool) throws {
         if enabled {

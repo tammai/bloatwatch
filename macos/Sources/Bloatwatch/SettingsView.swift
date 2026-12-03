@@ -6,6 +6,13 @@ struct SettingsView: View {
     var body: some View {
         VStack(spacing: 0) {
             if settings.draft != nil {
+                if let broken = settings.configError {
+                    Label(L10n.text(.settingsBrokenConfig, broken), systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding([.horizontal, .top], 16)
+                }
                 TabView {
                     GeneralTab(settings: settings)
                         .tabItem { Label(L10n.text(.settingsGeneral), systemImage: "gearshape") }
@@ -38,7 +45,7 @@ struct SettingsView: View {
                     .lineLimit(2)
                     .textSelection(.enabled)
             } else if let saved = settings.savedAt, !settings.isDirty {
-                Label(L10n.text(.settingsSaved), systemImage: "checkmark")
+                Label(settings.backup.map { L10n.text(.settingsBackup, $0) } ?? L10n.text(.settingsSaved), systemImage: "checkmark")
                     .foregroundStyle(.secondary)
                     .id(saved)
             }

@@ -24,13 +24,21 @@ public sealed class CoreMissingException : Exception
 public sealed class ProcessTransport : ICoreTransport
 {
     private readonly Action<Action> _post;
+    private readonly string _language;
     private Process? _process;
 
     public event Action<string>? LineReceived;
     public event Action<string?>? Exited;
 
     /// <param name="post">Runs a callback on the UI thread; the pipe is read on a worker thread.</param>
-    public ProcessTransport(Action<Action> post) => _post = post;
+    /// <param name="language">The UI language (en-US or vi-VN); the core's error texts follow it.</param>
+    public ProcessTransport(Action<Action> post, string language)
+    {
+        _post = post;
+        _language = language;
+    }
+
+    public static string Arguments(string language) => "--serve --lang " + (language.StartsWith("vi", StringComparison.OrdinalIgnoreCase) ? "vi" : "en");
 
     /// <summary>Next to the app, else <c>%BLOATWATCH_CORE%</c>, else on PATH.</summary>
     public static string? HelperPath()
@@ -55,7 +63,7 @@ public sealed class ProcessTransport : ICoreTransport
         if (path is null || !File.Exists(path)) throw new CoreMissingException();
         var process = new Process
         {
-            StartInfo = new ProcessStartInfo(path, "--serve")
+            StartInfo = new ProcessStartInfo(path, Arguments(_language))
             {
                 RedirectStandardInput = true,
                 RedirectStandardOutput = true,
@@ -165,7 +173,8 @@ public sealed class CoreConnection
                 break;
             case "result":
                 if (message.Id is int id && _pending.Remove(id, out var callback))
-                    callback(new Reply(message.Ok ?? false, message.Error, message.Config, message.Processes));
+                    callback(new Reply(message.Ok ?? false, message.Error, message.Config, message.Processes,
+                        message.ConfigError, message.Backup));
                 break;
             case "config_error":
                 ConfigError?.Invoke(message.Error ?? "");

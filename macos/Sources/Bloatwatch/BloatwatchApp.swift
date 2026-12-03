@@ -10,6 +10,8 @@ struct BloatwatchApp: App {
     init() {
         // Menu bar only, also under `swift run` where there is no Info.plist saying LSUIElement
         NSApplication.shared.setActivationPolicy(.accessory)
+        // A write to a core that just died must fail with EPIPE, not kill the app
+        signal(SIGPIPE, SIG_IGN)
         let connection = CoreConnection(transport: ProcessTransport())
         let notifier = Notifier()
         let panel = PanelModel(connection: connection, notifier: notifier)

@@ -10,11 +10,13 @@ public enum ActionKind { Restart, Quit }
 
 public sealed record PendingAction(ActionKind Kind, string App);
 
-public sealed record RowStatus(string Kind, ActionKind Action = ActionKind.Restart, string? Error = null)
+public enum RowStatusKind { Working, Done, Failed }
+
+public sealed record RowStatus(RowStatusKind Kind, ActionKind Action = ActionKind.Restart, string? Error = null)
 {
-    public static RowStatus Working(ActionKind action) => new("working", action);
-    public static RowStatus Done(ActionKind action) => new("done", action);
-    public static RowStatus Failed(string error) => new("failed", Error: error);
+    public static RowStatus Working(ActionKind action) => new(RowStatusKind.Working, action);
+    public static RowStatus Done(ActionKind action) => new(RowStatusKind.Done, action);
+    public static RowStatus Failed(string error) => new(RowStatusKind.Failed, Error: error);
 }
 
 public enum PanelState { Starting, Running, Stopped }
@@ -82,9 +84,9 @@ public sealed class AppRow : Observable
 
     public string StatusText => _status switch
     {
-        { Kind: "working" } s => _s[s.Action == ActionKind.Restart ? S.RowRestarting : S.RowQuitting],
-        { Kind: "done" } s => _s[s.Action == ActionKind.Restart ? S.RowRestarted : S.RowQuitDone],
-        { Kind: "failed" } s => _s.Format(S.RowFailed, s.Error ?? ""),
+        { Kind: RowStatusKind.Working } s => _s[s.Action == ActionKind.Restart ? S.RowRestarting : S.RowQuitting],
+        { Kind: RowStatusKind.Done } s => _s[s.Action == ActionKind.Restart ? S.RowRestarted : S.RowQuitDone],
+        { Kind: RowStatusKind.Failed } s => _s.Format(S.RowFailed, s.Error ?? ""),
         _ => "",
     };
 
@@ -224,6 +226,8 @@ public sealed class PanelViewModel : Observable
 
     private void Send(PendingAction action)
     {
+        // One action per app at a time (the core refuses a second one too)
+        if (Row(action.App)?.Status?.Kind == RowStatusKind.Working) return;
         SetStatus(action.App, RowStatus.Working(action.Kind));
         var cmd = action.Kind == ActionKind.Restart ? "restart" : "quit";
         _connection.Request(cmd, reply =>
@@ -236,7 +240,7 @@ public sealed class PanelViewModel : Observable
         var token = _statusTokens.GetValueOrDefault(app) + 1;
         _statusTokens[app] = token;
         if (Row(app) is { } row) row.Status = status;
-        if (status.Kind == "working" || _after is null) return;
+        if (status.Kind == RowStatusKind.Working || _after is null) return;
         _after(TimeSpan.FromSeconds(6), () =>
         {
             if (_statusTokens.GetValueOrDefault(app) == token && Row(app) is { } r) r.Status = null;

@@ -16,6 +16,7 @@ public sealed partial class FlyoutWindow : Window
     private readonly PanelViewModel _panel;
     private readonly Action _openSettings;
     private readonly Action _quit;
+    private DateTime _hiddenAt;
 
     public static string RestartText => App.Text[S.ActionRestart];
     public static string QuitText => App.Text[S.ActionQuit];
@@ -42,6 +43,12 @@ public sealed partial class FlyoutWindow : Window
         {
             if (e.WindowActivationState == WindowActivationState.Deactivated) HideFlyout();
         };
+        // Alt+F4 hides it like a click outside; a closed window can't be shown again
+        AppWindow.Closing += (_, e) =>
+        {
+            e.Cancel = true;
+            HideFlyout();
+        };
 
         HeaviestLabel.Text = App.Text[S.PanelHeaviest];
         StartingText.Text = App.Text[S.StateStarting];
@@ -62,13 +69,16 @@ public sealed partial class FlyoutWindow : Window
     public void Toggle()
     {
         if (AppWindow.IsVisible) HideFlyout();
-        else ShowFlyout();
+        // Clicking the tray icon first deactivates (hides) the open flyout; that click means close, not reopen
+        else if (DateTime.UtcNow - _hiddenAt > TimeSpan.FromMilliseconds(300)) ShowFlyout();
     }
 
     public void HideFlyout()
     {
         _panel.CancelPending();
+        if (!AppWindow.IsVisible) return;
         AppWindow.Hide();
+        _hiddenAt = DateTime.UtcNow;
     }
 
     private void ShowFlyout()

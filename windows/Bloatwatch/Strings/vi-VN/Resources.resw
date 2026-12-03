@@ -63,4 +63,6 @@
   <data name="SettingsAdd" xml:space="preserve"><value>Thêm</value></data>
   <data name="NotifyTitle" xml:space="preserve"><value>{0} đang dùng quá nhiều RAM</value></data>
   <data name="NotifyBody" xml:space="preserve"><value>Đang dùng {0}, vượt ngưỡng báo động {1}.</value></data>
+  <data name="SettingsBrokenConfig" xml:space="preserve"><value>Không đọc được config.toml ({0}) nên đây là cấu hình mặc định. Bấm Lưu sẽ ghi đè file và giữ bản cũ ở config.toml.bak.</value></data>
+  <data name="SettingsBackup" xml:space="preserve"><value>Đã lưu. File cũ được giữ ở {0}.</value></data>
 </root>

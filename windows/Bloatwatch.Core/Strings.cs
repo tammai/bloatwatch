@@ -16,7 +16,7 @@ public enum S
     FooterSettings, FooterQuit,
     SettingsTitle, SettingsGeneral, SettingsApps, SettingsInterval, SettingsSeconds, SettingsWarn, SettingsAlert,
     SettingsThresholdsHint, SettingsLogin, SettingsLoginFailed, SettingsSave, SettingsSaved, SettingsRevert,
-    SettingsLoading, SettingsSaveFailed, SettingsAddRunning, SettingsAddManual, SettingsRemove, SettingsName,
+    SettingsLoading, SettingsSaveFailed, SettingsBrokenConfig, SettingsBackup, SettingsAddRunning, SettingsAddManual, SettingsRemove, SettingsName,
     SettingsPatterns, SettingsPatternsHint, SettingsCustomThresholds, SettingsLaunch, SettingsLaunchHint,
     SettingsNewApp, SettingsNoSelection, SettingsPickTitle, SettingsPickFilter, SettingsPickEmpty, SettingsAdd,
     NotifyTitle, NotifyBody,

@@ -1,4 +1,6 @@
+use crate::text::Msg;
 use serde::{Deserialize, Serialize};
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -92,45 +94,72 @@ fn parse(text: &str, path: &Path) -> Result<Config, String> {
 }
 
 /// Rejects a config the monitor can't use; the message names the offending app or key.
-pub fn validate(cfg: &Config) -> Result<(), String> {
+pub fn validate(cfg: &Config) -> Result<(), Msg> {
     if cfg.interval_secs == 0 {
-        return Err("interval_secs must be at least 1".into());
+        return Err(Msg::IntervalZero);
     }
     if cfg.alert_mb < cfg.warn_mb {
-        return Err(format!("alert_mb ({}) is below warn_mb ({})", cfg.alert_mb, cfg.warn_mb));
+        return Err(Msg::AlertBelowWarn { alert: cfg.alert_mb, warn: cfg.warn_mb });
     }
     let mut names = std::collections::HashSet::new();
     for app in &cfg.apps {
         let name = app.name.trim();
         if name.is_empty() {
-            return Err("an app has an empty name".into());
+            return Err(Msg::EmptyName);
         }
         if !names.insert(name.to_lowercase()) {
-            return Err(format!("two apps are named \"{name}\""));
+            return Err(Msg::DuplicateName(name.into()));
         }
         if app.patterns.is_empty() || app.patterns.iter().any(|p| p.trim().is_empty()) {
-            return Err(format!("{name}: match needs at least one non-empty pattern"));
+            return Err(Msg::NoPatterns(name.into()));
         }
         let warn = app.warn_mb.unwrap_or(cfg.warn_mb);
         let alert = app.alert_mb.unwrap_or(cfg.alert_mb);
         if alert < warn {
-            return Err(format!("{name}: alert_mb ({alert}) is below warn_mb ({warn})"));
+            return Err(Msg::AppAlertBelowWarn { app: name.into(), alert, warn });
         }
     }
     Ok(())
 }
 
-/// Validates, then replaces the file through a temp file so a crash never leaves it half-written.
-pub fn save_to(cfg: &Config, path: &Path) -> Result<(), String> {
+/// Names act as ids in `--serve`: an existing config.toml with two apps of one name (it still loads, Constitution VI)
+/// gets `Name (2)` for the later one, which a save then keeps.
+pub fn dedupe_names(cfg: &mut Config) {
+    let mut seen = std::collections::HashSet::new();
+    for app in &mut cfg.apps {
+        let base = app.name.clone();
+        let mut n = 2;
+        while !seen.insert(app.name.trim().to_lowercase()) {
+            app.name = format!("{base} ({n})");
+            n += 1;
+        }
+    }
+}
+
+/// Validates, then replaces the file through a synced temp file so a crash or power loss never leaves it half
+/// written. A symlinked config.toml stays a symlink: its target is replaced.
+pub fn save_to(cfg: &Config, path: &Path) -> Result<(), Msg> {
     validate(cfg)?;
-    let text = toml::to_string(cfg).map_err(|e| format!("cannot write config: {e}"))?;
-    let tmp = path.with_extension("toml.tmp");
-    std::fs::write(&tmp, text)
-        .and_then(|()| std::fs::rename(&tmp, path))
-        .map_err(|e| {
-            let _ = std::fs::remove_file(&tmp);
-            format!("{}: {e}", path.display())
-        })
+    let text = toml::to_string(cfg).map_err(|e| Msg::CannotEncode(e.to_string()))?;
+    let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    // Unique per process: two cores saving at once never share a temp file
+    let tmp = target.with_extension(format!("toml.{}.tmp", std::process::id()));
+    let written = (|| {
+        let mut file = std::fs::File::create(&tmp)?;
+        file.write_all(text.as_bytes())?;
+        file.sync_all()?;
+        drop(file);
+        std::fs::rename(&tmp, &target)?;
+        #[cfg(unix)]
+        if let Some(dir) = target.parent() {
+            std::fs::File::open(dir)?.sync_all()?;
+        }
+        Ok::<(), std::io::Error>(())
+    })();
+    written.map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        Msg::write_failed(path, &e)
+    })
 }
 
 pub fn default_config() -> Config {
@@ -158,5 +187,23 @@ mod tests {
 
         let empty: Config = toml::from_str("").unwrap();
         assert!(empty.apps.is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn save_through_a_symlink_keeps_the_symlink() {
+        let dir = std::env::temp_dir().join(format!("bloatwatch-symlink-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let real = dir.join("real.toml");
+        let link = dir.join("config.toml");
+        std::fs::write(&real, "").unwrap();
+        let _ = std::fs::remove_file(&link);
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+
+        save_to(&default_config(), &link).unwrap();
+        assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert_eq!(load_from(&real).unwrap(), default_config());
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2, "no temp file left behind");
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

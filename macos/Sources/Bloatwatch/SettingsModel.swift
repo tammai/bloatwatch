@@ -35,6 +35,9 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var isSaving = false
     @Published private(set) var savedAt: Date?
     @Published private(set) var suggestions: [AppSuggestion] = []
+    /// config.toml couldn't be read, so the draft holds the defaults; saving replaces the file (kept as a backup).
+    @Published private(set) var configError: String?
+    @Published private(set) var backup: String?
 
     private let connection: CoreConnection
 
@@ -52,6 +55,7 @@ final class SettingsModel: ObservableObject {
                 self.original = config
                 self.draft = config
                 self.selection = config.apps.first?.id
+                self.configError = reply.configError
             } else {
                 self.error = reply.error
             }
@@ -79,6 +83,8 @@ final class SettingsModel: ObservableObject {
             if reply.ok {
                 self.original = draft
                 self.savedAt = Date()
+                self.configError = nil
+                self.backup = reply.backup
             } else {
                 self.error = reply.error ?? ""
             }

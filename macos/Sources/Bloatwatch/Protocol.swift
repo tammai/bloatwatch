@@ -78,6 +78,13 @@ struct Inbound: Decodable {
     var heaviest: Int?
     var config: CoreConfig?
     var processes: [String]?
+    var configError: String?
+    var backup: String?
+
+    enum CodingKeys: String, CodingKey {
+        case type, id, ok, error, apps, heaviest, config, processes, backup
+        case configError = "config_error"
+    }
 }
 
 struct Reply {
@@ -85,6 +92,10 @@ struct Reply {
     var error: String?
     var config: CoreConfig?
     var processes: [String]?
+    /// Set by get_config while config.toml can't be read and the defaults stand in for it.
+    var configError: String?
+    /// Where save_config kept the broken config.toml before replacing it.
+    var backup: String?
 }
 
 func formatMemory(_ bytes: UInt64) -> String {

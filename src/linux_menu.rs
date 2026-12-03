@@ -2,27 +2,7 @@
 
 use bloatwatch_core::monitor::{AppStats, Level, fmt_mem};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Lang {
-    En,
-    Vi,
-}
-
-impl Lang {
-    /// From `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` or `LANG`, the first one set, as gettext reads them.
-    pub fn current() -> Self {
-        let locale = ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
-            .iter()
-            .filter_map(|k| std::env::var(k).ok())
-            .find(|v| !v.is_empty());
-        Self::from_locale(locale.as_deref())
-    }
-
-    pub fn from_locale(locale: Option<&str>) -> Self {
-        let first = locale.unwrap_or("").split(':').next().unwrap_or("");
-        if first.to_ascii_lowercase().starts_with("vi") { Lang::Vi } else { Lang::En }
-    }
-}
+pub use bloatwatch_core::text::Lang;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Key {
@@ -116,11 +96,30 @@ pub fn text(lang: Lang, key: Key) -> &'static str {
     }
 }
 
-/// Puts `args[n]` where the text says `{n}`.
+/// Puts `args[n]` where the text says `{n}`, in one pass, so an argument containing `{1}` stays as it is.
 pub fn fill(template: &str, args: &[&str]) -> String {
-    args.iter()
-        .enumerate()
-        .fold(template.to_string(), |s, (i, a)| s.replace(&format!("{{{i}}}"), a))
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+    while let Some(start) = rest.find('{') {
+        out.push_str(&rest[..start]);
+        let tail = &rest[start..];
+        let arg = tail[1..].find('}').and_then(|end| {
+            let index: usize = tail[1..1 + end].parse().ok()?;
+            Some((args.get(index)?, end + 2))
+        });
+        match arg {
+            Some((value, len)) => {
+                out.push_str(value);
+                rest = &tail[len..];
+            }
+            None => {
+                out.push('{');
+                rest = &tail[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 fn level_text(lang: Lang, level: Level) -> &'static str {
@@ -214,5 +213,11 @@ mod tests {
         assert_eq!(Lang::from_locale(Some("fr_FR.UTF-8")), Lang::En);
         assert_eq!(Lang::from_locale(None), Lang::En);
         assert_eq!(fill(text(Lang::En, Key::NotRunning), &["Zoom, Slack"]), "Not running: Zoom, Slack");
+    }
+
+    #[test]
+    fn fill_leaves_placeholders_inside_arguments_alone() {
+        assert_eq!(fill("{0} is using {1}", &["App {1}", "2 GB"]), "App {1} is using 2 GB");
+        assert_eq!(fill("{0} {9} {x}", &["a"]), "a {9} {x}");
     }
 }

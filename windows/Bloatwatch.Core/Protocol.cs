@@ -49,9 +49,14 @@ internal sealed class Inbound
     public int? Heaviest { get; set; }
     public CoreConfig? Config { get; set; }
     public List<string>? Processes { get; set; }
+    public string? ConfigError { get; set; }
+    public string? Backup { get; set; }
 }
 
-public sealed record Reply(bool Ok, string? Error = null, CoreConfig? Config = null, IReadOnlyList<string>? Processes = null);
+/// <param name="ConfigError">Set by get_config while config.toml can't be read and the defaults stand in for it.</param>
+/// <param name="Backup">Where save_config kept the broken config.toml before replacing it.</param>
+public sealed record Reply(bool Ok, string? Error = null, CoreConfig? Config = null, IReadOnlyList<string>? Processes = null,
+    string? ConfigError = null, string? Backup = null);
 
 public static class Wire
 {

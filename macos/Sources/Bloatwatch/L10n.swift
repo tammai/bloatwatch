@@ -42,6 +42,8 @@ enum L: String, CaseIterable {
     case settingsRevert = "settings.revert"
     case settingsLoading = "settings.loading"
     case settingsSaveFailed = "settings.saveFailed"
+    case settingsBrokenConfig = "settings.brokenConfig"
+    case settingsBackup = "settings.backup"
     case settingsAddRunning = "settings.addRunning"
     case settingsAddManual = "settings.addManual"
     case settingsRemove = "settings.remove"

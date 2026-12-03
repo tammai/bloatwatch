@@ -2,6 +2,7 @@
 
 use crate::config::AppConfig;
 use crate::monitor::AppStats;
+use crate::text::Msg;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
@@ -9,7 +10,7 @@ use sysinfo::{Pid, ProcessRefreshKind, ProcessStatus, ProcessesToUpdate, System}
 
 const GRACEFUL_TIMEOUT: Duration = Duration::from_secs(8);
 
-pub fn restart(stats: &AppStats, app: &AppConfig) -> Result<(), String> {
+pub fn restart(stats: &AppStats, app: &AppConfig) -> Result<(), Msg> {
     // Chốt lệnh mở lại TRƯỚC khi kill, vì sau đó không còn process để hỏi đường dẫn
     let launch = launch_command(stats, app)?;
     quit(stats)?;
@@ -17,7 +18,7 @@ pub fn restart(stats: &AppStats, app: &AppConfig) -> Result<(), String> {
     launch()
 }
 
-pub fn quit(stats: &AppStats) -> Result<(), String> {
+pub fn quit(stats: &AppStats) -> Result<(), Msg> {
     if stats.pids.is_empty() {
         return Ok(());
     }
@@ -43,7 +44,7 @@ pub fn quit(stats: &AppStats) -> Result<(), String> {
     if left.is_empty() {
         Ok(())
     } else {
-        Err(format!("{} process của {} không kill được", left.len(), stats.name))
+        Err(Msg::KillFailed { count: left.len(), app: stats.name.clone() })
     }
 }
 
@@ -130,9 +131,9 @@ fn hidden(cmd: &mut Command) -> &mut Command {
     cmd.creation_flags(CREATE_NO_WINDOW)
 }
 
-type Launcher = Box<dyn FnOnce() -> Result<(), String> + Send>;
+type Launcher = Box<dyn FnOnce() -> Result<(), Msg> + Send>;
 
-fn launch_command(stats: &AppStats, app: &AppConfig) -> Result<Launcher, String> {
+fn launch_command(stats: &AppStats, app: &AppConfig) -> Result<Launcher, Msg> {
     if let Some(cmd) = app.launch_override() {
         let cmd = cmd.to_string();
         return Ok(Box::new(move || run_shell(&cmd)));
@@ -140,26 +141,34 @@ fn launch_command(stats: &AppStats, app: &AppConfig) -> Result<Launcher, String>
     let exe = stats
         .main_exe
         .clone()
-        .ok_or_else(|| format!("Không biết cách mở lại {} — thêm launch_* vào config", stats.name))?;
+        .ok_or_else(|| Msg::NoRelaunch { app: stats.name.clone() })?;
 
     #[cfg(target_os = "macos")]
     if let Some(bundle) = bundle_path(&exe) {
         // -g: mở nền, không giật focus khỏi việc đang làm
         return Ok(Box::new(move || {
-            Command::new("open").arg("-g").arg(&bundle).spawn().map(drop).map_err(|e| e.to_string())
+            Command::new("open")
+                .arg("-g")
+                .arg(&bundle)
+                .spawn()
+                .map(drop)
+                .map_err(|e| Msg::LaunchFailed { what: None, error: e.to_string() })
         }));
     }
     Ok(Box::new(move || {
-        Command::new(&exe).spawn().map(drop).map_err(|e| format!("{}: {e}", exe.display()))
+        Command::new(&exe)
+            .spawn()
+            .map(drop)
+            .map_err(|e| Msg::LaunchFailed { what: Some(exe.display().to_string()), error: e.to_string() })
     }))
 }
 
-fn run_shell(cmd: &str) -> Result<(), String> {
+fn run_shell(cmd: &str) -> Result<(), Msg> {
     #[cfg(windows)]
     let child = hidden(Command::new("cmd").args(["/C", cmd])).spawn();
     #[cfg(not(windows))]
     let child = Command::new("sh").args(["-c", cmd]).spawn();
-    child.map(drop).map_err(|e| format!("{cmd}: {e}"))
+    child.map(drop).map_err(|e| Msg::LaunchFailed { what: Some(cmd.into()), error: e.to_string() })
 }
 
 pub fn open_path(path: &Path) {

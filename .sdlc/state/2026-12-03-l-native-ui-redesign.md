@@ -10,13 +10,13 @@ Started: 2026-12-03
 Base: 4d4b3ac
 Owner: tammai.it@gmail.com
 Tool: claude-code
-Verified: e3188c6 tree 7b46060befc7982b19c0fef755fa437fb00cf10d
+Verified: 6a9c8d1 tree a785200bd765b3cc71e3779ca0c203578e4f54ac
 Slice: B4   Slice base: e3188c6   Slice gates: none
 Current: Stage 2 – Build
 
 ## Stages
 - [x] 1 Define   — the change file, the plan sections below
-- [ ] 2 Build
+- [x] 2 Build
 - [ ] 3 Review   — the change file's ## Review
 - [ ] 4 Ship     — PR: (Learn: knowledge, recurring-defects.md)
 
@@ -66,6 +66,9 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - 2026-12-03 Stage 1: pass — plan approved by the user (architecture: helper process + JSON; Constitution IV amend; en+vi localized)
 - 2026-12-03 B3: user chose to install the .NET 8 SDK into ~/.dotnet and test the view models locally; nothing pushed, so the WinUI project itself isn't compiled until a push runs windows.yml
 - 2026-12-03 B3: user approved committing .github/workflows/windows.yml
+- 2026-12-03 Stage 2: pass
+- 2026-12-03 review: ran code (L, Public Surface not none, large diff), self-chosen: L; security and UI rows didn't fire (risk low, no areas.sensitive/ui configured, launch commands come only from the user's own config)
+- 2026-12-03 review r1: user chose H4 fix = core takes --lang; H5 = push the branch so windows.yml builds the WinUI app
 
 ## Deviations
 - 2026-12-03 test-change core/src/serve.rs What: the Chrome fixture gets alert_mb 6000. Why: warn 3000 with the inherited alert 2500 is itself an invalid config, which save_config correctly rejects; same values as config.example.toml
@@ -85,6 +88,10 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - 2026-12-03 test-change src/linux_menu.rs What: the tests are unchanged; the file also holds the code (Rust unit tests live beside it), so writing the menu text table after the red run changed its hash. Why: the plan put AC-010 and AC-012's tests in src/linux_menu.rs itself
 - 2026-12-03 AC-010 AC-012 What: the Linux rows' Run pipes cargo test into grep for "test result: ok. 1 passed" and names --bin bloatwatch. Why: cargo test with a filter that matches nothing exits 0, so at Base (no linux_menu module) the test looked like it passed. Effect: the row fails unless that one test ran and passed
 - 2026-12-03 test-change src/linux_menu.rs What: AC-012's red was recorded after the code, with text() stubbed to return empty strings (the state it was in at AC-010's red run), then the code restored. Why: every_key_has_en_and_vi was written and failing with AC-010's test, but AC-012 was left out of that red call; the macOS and Windows rows were written in B2 and B3 while AC-012 waited for this part
+- 2026-12-03 test-change core/src/serve.rs What: review round 1 tests added (busy app, broken-config backup, fresh sample after save, --lang replies, duplicate names); the existing tests unchanged except the Lang import. Why: fixes for review findings H1, H4, M1, M2, M8 need tests in the Session's module
+- 2026-12-03 test-change src/linux_menu.rs What: a fill test added; Lang now comes from the core (same from_locale API). Why: review findings L7 (one-pass fill) and M3 (OS language on macOS and Windows)
+- 2026-12-03 review fixes core/src/text.rs tests/serve_input.rs macos/Tests/BloatwatchTests/ReviewFixTests.swift windows/Bloatwatch.Tests/ReviewFixTests.cs What: the core's en/vi message table and OS-language detection, plus tests for the round 1 fixes (non-UTF-8 input and --lang through the binary; one action per app, broken-config warning, --lang argument on macOS and Windows; Windows load error with Retry). Why: review round 1 (H1, H2, H4, M1, M3, M4); the user chose --lang for H4. Effect: core errors follow the UI language; the CLI keeps its Vietnamese texts
+- 2026-12-03 Cargo.toml What: serde_json as a dev-dependency of the bloatwatch binary crate. Why: tests/serve_input.rs parses the protocol's replies; the core already depends on it. Effect: none on the release binary
 
 ## Open questions
 -

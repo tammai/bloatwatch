@@ -28,6 +28,8 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        // A tray app: hiding or closing its windows must never end the process
+        DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -41,7 +43,8 @@ public partial class App : Application
         }
         _dispatcher = DispatcherQueue.GetForCurrentThread();
         Text = Strings.ForCurrentCulture(Path.Combine(AppContext.BaseDirectory, "Strings"));
-        var connection = new CoreConnection(new ProcessTransport(action => _dispatcher.TryEnqueue(() => action())));
+        var language = Strings.LanguageFor(System.Globalization.CultureInfo.CurrentUICulture);
+        var connection = new CoreConnection(new ProcessTransport(action => _dispatcher.TryEnqueue(() => action()), language));
         _toasts = new Toasts(_dispatcher);
         _panel = new PanelViewModel(connection, _toasts, Text, After);
         _toasts.Restart += app => _panel.RestartFromNotification(app);
@@ -69,10 +72,9 @@ public partial class App : Application
     private void CreateTray()
     {
         var menu = new MenuFlyout();
-        var settings = new MenuFlyoutItem { Text = Text[S.FooterSettings] };
-        settings.Click += (_, _) => ShowSettings();
-        var quit = new MenuFlyoutItem { Text = Text[S.FooterQuit] };
-        quit.Click += (_, _) => QuitApp();
+        // PopupMenu mode turns these into a native menu that invokes Command, not Click
+        var settings = new MenuFlyoutItem { Text = Text[S.FooterSettings], Command = new Command(ShowSettings) };
+        var quit = new MenuFlyoutItem { Text = Text[S.FooterQuit], Command = new Command(QuitApp) };
         menu.Items.Add(settings);
         menu.Items.Add(quit);
 

@@ -6,6 +6,8 @@ mod linux_menu;
 use bloatwatch_core::config::{self, Config};
 use bloatwatch_core::control;
 use bloatwatch_core::monitor::{fmt_mem, AppStats, Level, Sampler};
+use bloatwatch_core::serve::ActionKind;
+use bloatwatch_core::text::Msg;
 use linux_menu::{Key, Lang, fill, processes_label, row_label, text};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -17,8 +19,8 @@ use tray_icon::{TrayIcon, TrayIconBuilder};
 
 enum UserEvent {
     Menu(MenuEvent),
-    /// Restart/Quit chạy xong (index app, câu báo lỗi tương ứng, kết quả)
-    ActionDone(usize, Key, Result<(), String>),
+    /// Restart/Quit chạy xong (index app, hành động, kết quả)
+    ActionDone(usize, ActionKind, Result<(), Msg>),
 }
 
 /// Các item cần cập nhật text mỗi lần lấy mẫu
@@ -161,9 +163,9 @@ impl App {
             return;
         }
         let proxy = self.proxy.clone();
-        let action = if action == "restart" { Key::RestartFailed } else { Key::QuitFailed };
+        let action = if action == "restart" { ActionKind::Restart } else { ActionKind::Quit };
         std::thread::spawn(move || {
-            let result = if action == Key::RestartFailed {
+            let result = if action == ActionKind::Restart {
                 control::restart(&stats, &app_cfg)
             } else {
                 control::quit(&stats)
@@ -183,6 +185,12 @@ fn notify(summary: &str, body: &str) {
 }
 
 /// `bloatwatch --print`: in số liệu ra terminal rồi thoát — để kiểm tra pattern trong config
+/// The value after `flag` on the command line, as in `--lang vi`.
+fn args_value(flag: &str) -> Option<String> {
+    let args: Vec<String> = std::env::args().collect();
+    args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1).cloned())
+}
+
 fn print_once(cfg: &Config) {
     let mut sampler = Sampler::new();
     sampler.sample(cfg);
@@ -210,7 +218,8 @@ fn main() {
         Err(e) => (config::default_config(), Some(e)),
     };
     if std::env::args().any(|a| a == "--serve") {
-        bloatwatch_core::serve::run(cfg, config::config_path(), cfg_error);
+        let lang = args_value("--lang").map_or_else(Lang::current, |l| Lang::from_locale(Some(&l)));
+        bloatwatch_core::serve::run(cfg, config::config_path(), cfg_error, lang);
         return;
     }
     if std::env::args().any(|a| a == "--print") {
@@ -238,7 +247,8 @@ fn main() {
         match result {
             Ok(()) => println!("{} {}: ok", &args[pos][2..], stats.name),
             Err(e) => {
-                eprintln!("{e}");
+                // The CLI keeps the Vietnamese messages scripts already read
+                eprintln!("{}", e.text(Lang::Vi));
                 std::process::exit(1);
             }
         }
@@ -303,7 +313,8 @@ fn main() {
                 app.busy.remove(&idx);
                 let name = app.cfg.apps.get(idx).map_or("app", |a| a.name.as_str()).to_string();
                 if let Err(e) = result {
-                    notify(&fill(text(app.lang, action), &[&name]), &e);
+                    let failed = if action == ActionKind::Restart { Key::RestartFailed } else { Key::QuitFailed };
+                    notify(&fill(text(app.lang, failed), &[&name]), &e.text(app.lang));
                 }
                 app.alerted.remove(&idx);
                 app.tick();

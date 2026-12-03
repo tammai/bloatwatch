@@ -116,8 +116,8 @@
         </Grid>
 
         <Grid Grid.Row="3" Padding="8" BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0">
-            <Button x:Name="SettingsButton" Click="OnSettings" Style="{StaticResource SubtleButtonStyle}" />
-            <Button x:Name="QuitButton" Click="OnQuitApp" HorizontalAlignment="Right" Style="{StaticResource SubtleButtonStyle}" />
+            <Button x:Name="SettingsButton" Click="OnSettings" />
+            <Button x:Name="QuitButton" Click="OnQuitApp" HorizontalAlignment="Right" />
         </Grid>
     </Grid>
 </Window>

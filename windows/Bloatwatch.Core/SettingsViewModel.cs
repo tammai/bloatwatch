@@ -36,6 +36,9 @@ public sealed class SettingsViewModel : Observable
     private string? _error;
     private bool _isSaving;
     private DateTime? _savedAt;
+    private string? _loadError;
+    private string? _configError;
+    private string? _backup;
 
     public SettingsViewModel(CoreConnection connection, Strings? strings = null)
     {
@@ -48,6 +51,11 @@ public sealed class SettingsViewModel : Observable
     public string? Error { get => _error; private set => Set(ref _error, value); }
     public bool IsSaving { get => _isSaving; private set => Set(ref _isSaving, value); }
     public DateTime? SavedAt { get => _savedAt; private set => Set(ref _savedAt, value); }
+    /// <summary>get_config failed (for example the core is stopped); the window offers Retry.</summary>
+    public string? LoadError { get => _loadError; private set => Set(ref _loadError, value); }
+    /// <summary>config.toml couldn't be read, so the draft holds the defaults; saving replaces the file (kept as a backup).</summary>
+    public string? ConfigError { get => _configError; private set => Set(ref _configError, value); }
+    public string? Backup { get => _backup; private set => Set(ref _backup, value); }
     public ObservableCollection<AppSuggestion> Suggestions { get; } = new();
 
     /// <summary>Whether the draft differs from what the core last loaded or saved (compared as the JSON sent).</summary>
@@ -56,6 +64,7 @@ public sealed class SettingsViewModel : Observable
     public void Load()
     {
         Error = null;
+        LoadError = null;
         _connection.Request("get_config", reply =>
         {
             if (reply.Ok && reply.Config is { } config)
@@ -63,14 +72,17 @@ public sealed class SettingsViewModel : Observable
                 _original = Json(config);
                 Draft = config;
                 Selected = config.Apps.FirstOrDefault();
+                ConfigError = reply.ConfigError;
             }
             else
             {
-                Error = reply.Error ?? "";
+                LoadError = reply.Error ?? "";
             }
             Raise(nameof(IsDirty));
         });
     }
+
+    public void Retry() => Load();
 
     public void Revert()
     {
@@ -96,6 +108,8 @@ public sealed class SettingsViewModel : Observable
             {
                 _original = sent;
                 SavedAt = DateTime.Now;
+                ConfigError = null;
+                Backup = reply.Backup;
             }
             else
             {

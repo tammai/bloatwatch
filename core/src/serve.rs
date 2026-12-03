@@ -1,13 +1,17 @@
-//! `bloatwatch --serve`: the core talks to a native UI over JSON lines on stdin/stdout.
+//! `bloatwatch --serve [--lang en|vi]`: the core talks to a native UI over JSON lines on stdin/stdout.
 //!
-//! Out: `{"type":"snapshot",...}` every interval, and one `{"type":"result","id":..,"ok":..}` per command.
+//! Out: `{"type":"snapshot",...}` every interval, and one `{"type":"result","id":..,"ok":..}` per command. A
+//! `{"type":"config_error"}` line comes first when config.toml couldn't be read (the defaults are then in use).
 //! In: `restart`/`quit` (with `app`), `get_config`, `save_config` (with `config`), `reload`, `running_processes`.
+//! Error texts are in the `--lang` language.
 
 use crate::config::{self, Config};
 use crate::control;
 use crate::monitor::{AppStats, Sampler};
+use crate::text::{Lang, Msg};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use std::collections::HashSet;
 use std::io::{BufRead, Stdout, Write};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -24,6 +28,7 @@ pub enum ActionKind {
 #[derive(Debug)]
 pub enum Handled {
     Reply(String),
+    /// The app is marked busy until `Session::finish` is called with its name.
     Action { id: Option<u64>, kind: ActionKind, app_index: usize },
     ListProcesses { id: Option<u64> },
 }
@@ -39,60 +44,134 @@ struct Command {
     config: Option<Value>,
 }
 
-/// The config a UI sees and edits, and the file it is saved to.
+/// The config a UI sees and edits, the file it is saved to, and the apps with an action under way.
 pub struct Session {
     cfg: Config,
     path: PathBuf,
+    lang: Lang,
+    /// Set while the config in use is the defaults because config.toml couldn't be read.
+    config_error: Option<String>,
+    busy: Arc<Mutex<HashSet<String>>>,
+    changed: bool,
 }
 
 impl Session {
-    pub fn new(cfg: Config, path: PathBuf) -> Self {
-        Self { cfg, path }
+    pub fn new(mut cfg: Config, path: PathBuf) -> Self {
+        config::dedupe_names(&mut cfg);
+        Self { cfg, path, lang: Lang::En, config_error: None, busy: Arc::default(), changed: false }
+    }
+
+    pub fn with_lang(mut self, lang: Lang) -> Self {
+        self.lang = lang;
+        self
+    }
+
+    pub fn with_config_error(mut self, error: Option<String>) -> Self {
+        self.config_error = error;
+        self
     }
 
     pub fn config(&self) -> &Config {
         &self.cfg
     }
 
+    pub fn lang(&self) -> Lang {
+        self.lang
+    }
+
+    /// Whether a save or reload changed the config since the last call: the loop then samples again at once.
+    pub fn take_changed(&mut self) -> bool {
+        std::mem::take(&mut self.changed)
+    }
+
+    /// Ends the busy mark an `Action` set for this app.
+    pub fn finish(&self, app: &str) {
+        Self::release(&self.busy, app);
+    }
+
+    fn release(busy: &Mutex<HashSet<String>>, app: &str) {
+        busy.lock().unwrap_or_else(|e| e.into_inner()).remove(app);
+    }
+
     pub fn handle_line(&mut self, line: &str) -> Handled {
         let cmd: Command = match serde_json::from_str(line) {
             Ok(cmd) => cmd,
-            Err(e) => return Handled::Reply(result(None, Err(format!("bad command: {e}")))),
+            Err(e) => return Handled::Reply(self.result(None, Err(Msg::BadCommand(e.to_string())))),
         };
         let id = cmd.id;
         let kind = match cmd.cmd.as_str() {
             "restart" => ActionKind::Restart,
             "quit" => ActionKind::Quit,
-            "get_config" => return Handled::Reply(result_with(id, Ok(json!({ "config": self.cfg })))),
-            "save_config" => return Handled::Reply(result(id, self.save(cmd.config))),
+            "get_config" => {
+                let mut reply = json!({ "config": self.cfg });
+                if let Some(e) = &self.config_error {
+                    reply["config_error"] = json!(e);
+                }
+                return Handled::Reply(result_with(id, Ok(reply)));
+            }
+            "save_config" => {
+                let saved = self.save(cmd.config);
+                let reply = match saved {
+                    Ok(Some(backup)) => result_with(id, Ok(json!({ "backup": backup.display().to_string() }))),
+                    Ok(None) => result_with(id, Ok(Value::Null)),
+                    Err(m) => self.result(id, Err(m)),
+                };
+                return Handled::Reply(reply);
+            }
             "reload" => {
-                let loaded = config::load_from(&self.path).map(|cfg| self.cfg = cfg);
-                return Handled::Reply(result(id, loaded));
+                let loaded = config::load_from(&self.path).map(|mut cfg| {
+                    config::dedupe_names(&mut cfg);
+                    self.cfg = cfg;
+                    self.config_error = None;
+                    self.changed = true;
+                });
+                return Handled::Reply(result_with(id, loaded.map(|()| Value::Null)));
             }
             "running_processes" => return Handled::ListProcesses { id },
-            other => return Handled::Reply(result(id, Err(format!("unknown command: {other}")))),
+            other => return Handled::Reply(self.result(id, Err(Msg::UnknownCommand(other.into())))),
         };
-        match self.app_index(cmd.app.as_deref()) {
-            Ok(app_index) => Handled::Action { id, kind, app_index },
-            Err(e) => Handled::Reply(result(id, Err(e))),
+        let app_index = match self.app_index(cmd.app.as_deref()) {
+            Ok(i) => i,
+            Err(m) => return Handled::Reply(self.result(id, Err(m))),
+        };
+        let name = self.cfg.apps[app_index].name.clone();
+        if !self.busy.lock().unwrap_or_else(|e| e.into_inner()).insert(name.clone()) {
+            return Handled::Reply(self.result(id, Err(Msg::Busy { app: name })));
         }
+        Handled::Action { id, kind, app_index }
     }
 
-    fn save(&mut self, config: Option<Value>) -> Result<(), String> {
-        let value = config.ok_or("save_config needs a config")?;
-        let cfg: Config = serde_json::from_value(value).map_err(|e| format!("invalid config: {e}"))?;
+    /// Saves; while the defaults stand in for a broken config.toml, that file is first kept as `config.toml.bak`.
+    fn save(&mut self, config: Option<Value>) -> Result<Option<PathBuf>, Msg> {
+        let value = config.ok_or(Msg::NeedsConfig)?;
+        let cfg: Config = serde_json::from_value(value).map_err(|e| Msg::InvalidConfig(e.to_string()))?;
+        config::validate(&cfg)?;
+        let backup = match &self.config_error {
+            Some(_) if self.path.exists() => {
+                let bak = self.path.with_extension("toml.bak");
+                std::fs::copy(&self.path, &bak).map_err(|e| Msg::write_failed(&bak, &e))?;
+                Some(bak)
+            }
+            _ => None,
+        };
         config::save_to(&cfg, &self.path)?;
         self.cfg = cfg;
-        Ok(())
+        self.config_error = None;
+        self.changed = true;
+        Ok(backup)
     }
 
-    fn app_index(&self, name: Option<&str>) -> Result<usize, String> {
-        let name = name.ok_or("the command needs an app")?;
+    fn app_index(&self, name: Option<&str>) -> Result<usize, Msg> {
+        let name = name.ok_or(Msg::NeedsApp)?;
         self.cfg
             .apps
             .iter()
             .position(|a| a.name.eq_ignore_ascii_case(name))
-            .ok_or_else(|| format!("no app named \"{name}\" in the config"))
+            .ok_or_else(|| Msg::NoSuchApp(name.into()))
+    }
+
+    fn result(&self, id: Option<u64>, r: Result<(), Msg>) -> String {
+        result(id, r.map_err(|m| m.text(self.lang)))
     }
 }
 
@@ -151,25 +230,39 @@ fn emit(out: &Mutex<Stdout>, line: &str) -> bool {
     out.write_all(line.as_bytes()).and_then(|()| out.flush()).is_ok()
 }
 
+/// One stdin line: its text, or `Err` when it isn't UTF-8 (answered, never fatal).
+type Input = Result<String, ()>;
+
 /// Serves until stdin closes (the UI quit or crashed) or stdout is gone, then waits for running actions.
-pub fn run(cfg: Config, path: PathBuf, config_error: Option<String>) {
+pub fn run(cfg: Config, path: PathBuf, config_error: Option<String>, lang: Lang) {
     let out = Arc::new(Mutex::new(std::io::stdout()));
-    if let Some(e) = config_error
+    if let Some(e) = &config_error
         && !emit(&out, &to_line(json!({ "type": "config_error", "error": e })))
     {
         return;
     }
-    let (tx, rx) = mpsc::channel::<String>();
+    let (tx, rx) = mpsc::channel::<Input>();
     std::thread::spawn(move || {
-        for line in std::io::stdin().lock().lines() {
-            let Ok(line) = line else { break };
-            if tx.send(line).is_err() {
-                break;
+        let mut stdin = std::io::stdin().lock();
+        let mut buf = Vec::new();
+        loop {
+            buf.clear();
+            match stdin.read_until(b'\n', &mut buf) {
+                Ok(0) | Err(_) => break, // EOF, or stdin itself failed: either way the UI is gone
+                Ok(_) => {
+                    while buf.last().is_some_and(|b| *b == b'\n' || *b == b'\r') {
+                        buf.pop();
+                    }
+                    let line = String::from_utf8(std::mem::take(&mut buf)).map_err(drop);
+                    if tx.send(line).is_err() {
+                        break;
+                    }
+                }
             }
         }
     });
 
-    let mut session = Session::new(cfg, path);
+    let mut session = Session::new(cfg, path).with_lang(lang).with_config_error(config_error);
     let mut sampler = Sampler::new();
     let mut stats: Vec<AppStats> = vec![];
     let mut actions = vec![];
@@ -183,7 +276,13 @@ pub fn run(cfg: Config, path: PathBuf, config_error: Option<String>) {
             next = Instant::now() + Duration::from_secs(session.config().interval_secs.max(1));
         }
         let line = match rx.recv_timeout(next.saturating_duration_since(Instant::now())) {
-            Ok(line) => line,
+            Ok(Ok(line)) => line,
+            Ok(Err(())) => {
+                if !emit(&out, &session.result(None, Err(Msg::NotUtf8))) {
+                    break;
+                }
+                continue;
+            }
             Err(RecvTimeoutError::Timeout) => continue,
             Err(RecvTimeoutError::Disconnected) => break,
         };
@@ -192,9 +291,8 @@ pub fn run(cfg: Config, path: PathBuf, config_error: Option<String>) {
                 if !emit(&out, &reply) {
                     break;
                 }
-                // A saved or reloaded app list makes the last sample's indexes stale
-                let names = session.config().apps.iter().map(|a| &a.name);
-                if !names.eq(stats.iter().map(|s| &s.name)) {
+                // New thresholds or interval show at once, and a changed app list makes old indexes stale
+                if session.take_changed() {
                     next = Instant::now();
                 }
             }
@@ -208,13 +306,16 @@ pub fn run(cfg: Config, path: PathBuf, config_error: Option<String>) {
                 let app = session.config().apps[app_index].clone();
                 let sampled = stats.get(app_index).filter(|s| s.name == app.name && s.running()).cloned();
                 let out = Arc::clone(&out);
+                let busy = Arc::clone(&session.busy);
+                let lang = session.lang();
                 actions.push(std::thread::spawn(move || {
                     let r = match (sampled, kind) {
-                        (None, _) => Err(format!("{} is not running", app.name)),
+                        (None, _) => Err(Msg::NotRunning { app: app.name.clone() }),
                         (Some(s), ActionKind::Restart) => control::restart(&s, &app),
                         (Some(s), ActionKind::Quit) => control::quit(&s),
                     };
-                    emit(&out, &result(id, r));
+                    Session::release(&busy, &app.name);
+                    emit(&out, &result(id, r.map_err(|m| m.text(lang))));
                 }));
             }
         }
@@ -229,6 +330,7 @@ pub fn run(cfg: Config, path: PathBuf, config_error: Option<String>) {
 mod tests {
     use super::*;
     use crate::config::{self, AppConfig, Config};
+    use crate::text::Lang;
     use crate::monitor::{AppStats, Level};
     use serde_json::{Value, json};
     use std::path::PathBuf;
@@ -406,5 +508,78 @@ mod tests {
         }
         assert_eq!(s.config(), &sent);
         std::fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn busy_app_rejects_a_second_action_until_the_first_is_done() {
+        let mut s = Session::new(cfg(), temp_path("busy"));
+        assert!(matches!(s.handle_line(r#"{"cmd":"restart","app":"Slack","id":1}"#), Handled::Action { .. }));
+        let v = reply(s.handle_line(r#"{"cmd":"quit","app":"slack","id":2}"#));
+        assert_eq!(v["ok"], false);
+        assert_eq!(v["id"], 2);
+        assert_eq!(v["error"], "Slack is already being restarted or quit");
+        // Another app isn't blocked
+        assert!(matches!(s.handle_line(r#"{"cmd":"quit","app":"Chrome","id":3}"#), Handled::Action { .. }));
+        s.finish("Slack");
+        assert!(matches!(s.handle_line(r#"{"cmd":"restart","app":"Slack","id":4}"#), Handled::Action { .. }));
+    }
+
+    #[test]
+    fn save_after_a_config_error_keeps_the_broken_file_as_a_backup() {
+        let path = temp_path("broken");
+        let bak = path.with_extension("toml.bak");
+        std::fs::write(&path, "[[apps]\nname = \"Mine\"").unwrap();
+        let mut s = Session::new(cfg(), path.clone()).with_config_error(Some("line 1: bad".into()));
+
+        let v = reply(s.handle_line(r#"{"cmd":"get_config","id":1}"#));
+        assert_eq!(v["config_error"], "line 1: bad", "Settings must be able to warn before saving");
+
+        let v = reply(s.handle_line(&json!({"cmd": "save_config", "id": 2, "config": cfg()}).to_string()));
+        assert_eq!(v["ok"], true, "{v}");
+        assert_eq!(v["backup"], bak.display().to_string());
+        assert_eq!(std::fs::read_to_string(&bak).unwrap(), "[[apps]\nname = \"Mine\"");
+        assert_eq!(config::load_from(&path).unwrap(), cfg());
+
+        let v = reply(s.handle_line(r#"{"cmd":"get_config","id":3}"#));
+        assert!(v.get("config_error").is_none(), "{v}");
+        std::fs::remove_file(&path).ok();
+        std::fs::remove_file(&bak).ok();
+    }
+
+    #[test]
+    fn save_and_reload_ask_for_a_fresh_sample() {
+        let path = temp_path("fresh");
+        std::fs::write(&path, "interval_secs = 600\n").unwrap();
+        let mut s = Session::new(cfg(), path.clone());
+        let _ = s.handle_line(r#"{"cmd":"get_config","id":1}"#);
+        assert!(!s.take_changed());
+        let mut faster = cfg();
+        faster.interval_secs = 1;
+        let _ = s.handle_line(&json!({"cmd": "save_config", "id": 2, "config": faster}).to_string());
+        assert!(s.take_changed());
+        assert!(!s.take_changed());
+        let _ = s.handle_line(r#"{"cmd":"reload","id":3}"#);
+        assert!(s.take_changed());
+        std::fs::remove_file(&path).ok();
+    }
+
+    #[test]
+    fn replies_in_the_language_the_shell_asked_for() {
+        let mut s = Session::new(cfg(), temp_path("lang")).with_lang(Lang::Vi);
+        let v = reply(s.handle_line(r#"{"cmd":"explode","id":1}"#));
+        assert_eq!(v["error"], "lệnh không biết: explode");
+        let mut bad = cfg();
+        bad.alert_mb = 100;
+        let v = reply(s.handle_line(&json!({"cmd": "save_config", "id": 2, "config": bad}).to_string()));
+        assert_eq!(v["error"], "Ngưỡng báo động (100 MB) thấp hơn ngưỡng cảnh báo (1500 MB)");
+    }
+
+    #[test]
+    fn duplicate_app_names_from_disk_get_distinct_names() {
+        let mut c = cfg();
+        c.apps[1].name = "slack".into();
+        let s = Session::new(c, temp_path("dup"));
+        let names: Vec<&str> = s.config().apps.iter().map(|a| a.name.as_str()).collect();
+        assert_eq!(names, ["Slack", "slack (2)"]);
     }
 }

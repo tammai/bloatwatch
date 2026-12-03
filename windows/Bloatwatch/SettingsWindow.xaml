@@ -13,6 +13,15 @@
         <TextBlock x:Name="LoadingText" HorizontalAlignment="Center" VerticalAlignment="Center"
                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
 
+        <StackPanel x:Name="LoadErrorPanel" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
+            <TextBlock x:Name="LoadErrorText" TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center"
+                       Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+            <Button x:Name="RetryButton" HorizontalAlignment="Center" Click="OnRetry" />
+        </StackPanel>
+
+        <InfoBar x:Name="BrokenConfigBar" Severity="Warning" IsClosable="False" IsOpen="False"
+                 VerticalAlignment="Top" Margin="16,8,16,0" Canvas.ZIndex="1" />
+
         <NavigationView x:Name="Nav" Visibility="Collapsed" PaneDisplayMode="Left" IsSettingsVisible="False"
                         IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False" OpenPaneLength="200"
                         SelectionChanged="OnNavigate">

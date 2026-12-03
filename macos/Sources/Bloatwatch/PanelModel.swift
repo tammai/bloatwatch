@@ -91,6 +91,8 @@ final class PanelModel: ObservableObject {
     }
 
     private func send(_ action: PendingAction) {
+        // One action per app at a time (the core refuses a second one too)
+        if case .working = statuses[action.app] { return }
         setStatus(.working(action.kind), for: action.app)
         connection.request(action.kind.rawValue, ["app": action.app]) { [weak self] reply in
             self?.setStatus(reply.ok ? .done(action.kind) : .failed(reply.error ?? ""), for: action.app)

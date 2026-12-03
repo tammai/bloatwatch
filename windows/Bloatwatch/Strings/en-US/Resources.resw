@@ -63,4 +63,6 @@
   <data name="SettingsAdd" xml:space="preserve"><value>Add</value></data>
   <data name="NotifyTitle" xml:space="preserve"><value>{0} is using too much memory</value></data>
   <data name="NotifyBody" xml:space="preserve"><value>{0} in use, above its {1} alert threshold.</value></data>
+  <data name="SettingsBrokenConfig" xml:space="preserve"><value>config.toml couldn't be read ({0}), so these are the defaults. Saving replaces the file and keeps the old one as config.toml.bak.</value></data>
+  <data name="SettingsBackup" xml:space="preserve"><value>Saved. The old file is kept at {0}.</value></data>
 </root>

@@ -72,6 +72,7 @@ version = "0.1.0"
 dependencies = [
  "bloatwatch-core",
  "notify-rust",
+ "serde_json",
  "tao",
  "tray-icon",
 ]

@@ -37,6 +37,8 @@
 "settings.saved" = "Đã lưu";
 "settings.revert" = "Hoàn tác";
 "settings.loading" = "Đang tải cài đặt…";
+"settings.brokenConfig" = "Không đọc được config.toml (%@) nên đây là cấu hình mặc định. Bấm Lưu sẽ ghi đè file và giữ bản cũ ở config.toml.bak.";
+"settings.backup" = "Đã lưu. File cũ được giữ ở %@.";
 "settings.saveFailed" = "Chưa lưu: %@";
 "settings.addRunning" = "Thêm từ app đang chạy…";
 "settings.addManual" = "Thêm thủ công";

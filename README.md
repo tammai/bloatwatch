@@ -40,7 +40,7 @@ dotnet build windows/Bloatwatch/Bloatwatch.csproj -c Release -p:Platform=x64
 
 **Linux**: chính tray app Rust ở trên. Mỗi dòng app hiện mức, RAM, CPU; submenu có Restart/Quit. **Settings…** mở file config để sửa tay (Linux không có cửa sổ cài đặt).
 
-Lưu ý: lần đầu bấm **Save** trong Settings, file `config.toml` được ghi lại từ đầu nên các dòng comment bạn tự thêm sẽ mất.
+Lưu ý: lần đầu bấm **Save** trong Settings, file `config.toml` được ghi lại từ đầu nên các dòng comment bạn tự thêm và các khoá bloatwatch không biết sẽ mất. Nếu `config.toml` đang lỗi cú pháp, Settings báo trước và khi lưu sẽ giữ file cũ thành `config.toml.bak`. App nào trùng tên trong config được đổi thành `Tên (2)` khi mở bằng app native.
 
 ## Dùng
 
@@ -49,7 +49,7 @@ bloatwatch                      # chạy tray app
 bloatwatch --print              # in số liệu ra terminal: kiểm tra pattern có khớp không
 bloatwatch --restart "Microsoft Teams"   # restart từ CLI (gán phím tắt, Raycast, script…)
 bloatwatch --quit Slack
-bloatwatch --serve              # cho app native: snapshot JSON mỗi chu kỳ trên stdout, nhận lệnh qua stdin
+bloatwatch --serve --lang vi    # cho app native: snapshot JSON mỗi chu kỳ trên stdout, nhận lệnh qua stdin; lỗi trả về bằng en hoặc vi
 ```
 
 Lần chạy đầu, app tạo file config:
