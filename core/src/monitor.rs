@@ -80,23 +80,8 @@ impl Sampler {
         children: &HashMap<Pid, Vec<Pid>>,
         exes: &HashMap<Pid, String>,
     ) -> AppStats {
-        let patterns: Vec<String> = app.patterns.iter().map(|s| s.to_lowercase()).collect();
-        let matched: Vec<Pid> = exes
-            .iter()
-            .filter(|(_, exe)| patterns.iter().any(|pat| exe.contains(pat)))
-            .map(|(pid, _)| *pid)
-            .collect();
-
-        // Gom process khớp + toàn bộ con cháu (WebView2, renderer, GPU process...)
-        let mut group: HashSet<Pid> = HashSet::new();
-        let mut queue: VecDeque<Pid> = matched.iter().copied().collect();
-        while let Some(pid) = queue.pop_front() {
-            if group.insert(pid)
-                && let Some(kids) = children.get(&pid)
-            {
-                queue.extend(kids.iter().copied());
-            }
-        }
+        let matched = matching_pids(exes, &app.patterns);
+        let group = collect_group(&matched, children);
 
         let (mut mem, mut cpu) = (0u64, 0f32);
         for pid in &group {
@@ -124,15 +109,11 @@ impl Sampler {
             .copied();
         let main_exe = main_pid.and_then(|pid| procs.get(&pid)?.exe().map(PathBuf::from));
 
-        let warn = app.warn_mb.unwrap_or(cfg.warn_mb) * 1024 * 1024;
-        let alert = app.alert_mb.unwrap_or(cfg.alert_mb) * 1024 * 1024;
-        let level = if mem >= alert {
-            Level::Alert
-        } else if mem >= warn {
-            Level::Warn
-        } else {
-            Level::Ok
-        };
+        let level = level_for(
+            mem,
+            app.warn_mb.unwrap_or(cfg.warn_mb),
+            app.alert_mb.unwrap_or(cfg.alert_mb),
+        );
 
         AppStats {
             name: app.name.clone(),
@@ -143,6 +124,40 @@ impl Sampler {
             main_exe,
             level,
         }
+    }
+}
+
+/// Pids whose lowercased exe path (as in `exes`) contains any pattern, case-insensitively.
+fn matching_pids(exes: &HashMap<Pid, String>, patterns: &[String]) -> Vec<Pid> {
+    let patterns: Vec<String> = patterns.iter().map(|s| s.to_lowercase()).collect();
+    exes.iter()
+        .filter(|(_, exe)| patterns.iter().any(|pat| exe.contains(pat)))
+        .map(|(pid, _)| *pid)
+        .collect()
+}
+
+/// The matched pids plus all their descendants (WebView2, renderer, GPU process...).
+fn collect_group(matched: &[Pid], children: &HashMap<Pid, Vec<Pid>>) -> HashSet<Pid> {
+    let mut group: HashSet<Pid> = HashSet::new();
+    let mut queue: VecDeque<Pid> = matched.iter().copied().collect();
+    while let Some(pid) = queue.pop_front() {
+        if group.insert(pid)
+            && let Some(kids) = children.get(&pid)
+        {
+            queue.extend(kids.iter().copied());
+        }
+    }
+    group
+}
+
+fn level_for(mem_bytes: u64, warn_mb: u64, alert_mb: u64) -> Level {
+    const MB: u64 = 1024 * 1024;
+    if mem_bytes >= alert_mb * MB {
+        Level::Alert
+    } else if mem_bytes >= warn_mb * MB {
+        Level::Warn
+    } else {
+        Level::Ok
     }
 }
 
@@ -167,5 +182,79 @@ pub fn fmt_mem(bytes: u64) -> String {
         format!("{:.1} GB", mb / 1024.0)
     } else {
         format!("{:.0} MB", mb)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn pid(n: usize) -> Pid {
+        Pid::from(n)
+    }
+
+    fn sorted(mut v: Vec<Pid>) -> Vec<Pid> {
+        v.sort();
+        v
+    }
+
+    #[test]
+    fn matching_is_case_insensitive_substring() {
+        let exes: HashMap<Pid, String> = [
+            (1, "/applications/slack.app/contents/macos/slack"),
+            (2, r"c:\program files\slack\slack.exe"),
+            (3, "/applications/discord.app/contents/macos/discord"),
+            (4, "/usr/bin/zsh"),
+        ]
+        .into_iter()
+        .map(|(n, s)| (pid(n), s.to_string()))
+        .collect();
+        let patterns = vec!["Slack.app/".to_string(), r"\SLACK.exe".to_string()];
+
+        assert_eq!(sorted(matching_pids(&exes, &patterns)), vec![pid(1), pid(2)]);
+        assert!(matching_pids(&exes, &["Teams".to_string()]).is_empty());
+    }
+
+    #[test]
+    fn group_includes_all_descendants() {
+        // 1 -> 2 -> 3 -> 4, 1 -> 5; 9 -> 10 unrelated; 20 <-> 21 cycle
+        let children: HashMap<Pid, Vec<Pid>> = [
+            (1, vec![2, 5]),
+            (2, vec![3]),
+            (3, vec![4]),
+            (9, vec![10]),
+            (20, vec![21]),
+            (21, vec![20]),
+        ]
+        .into_iter()
+        .map(|(p, kids)| (pid(p), kids.into_iter().map(pid).collect()))
+        .collect();
+
+        let group = collect_group(&[pid(1)], &children);
+        assert_eq!(sorted(group.into_iter().collect()), vec![pid(1), pid(2), pid(3), pid(4), pid(5)]);
+
+        let cyclic = collect_group(&[pid(20)], &children);
+        assert_eq!(sorted(cyclic.into_iter().collect()), vec![pid(20), pid(21)]);
+
+        assert!(collect_group(&[], &children).is_empty());
+    }
+
+    #[test]
+    fn level_thresholds_are_inclusive() {
+        const MB: u64 = 1024 * 1024;
+        assert_eq!(level_for(1499 * MB, 1500, 2500), Level::Ok);
+        assert_eq!(level_for(1500 * MB, 1500, 2500), Level::Warn);
+        assert_eq!(level_for(2500 * MB - 1, 1500, 2500), Level::Warn);
+        assert_eq!(level_for(2500 * MB, 1500, 2500), Level::Alert);
+        assert_eq!(level_for(0, 1500, 2500), Level::Ok);
+    }
+
+    #[test]
+    fn fmt_mem_units() {
+        const MB: u64 = 1024 * 1024;
+        assert_eq!(fmt_mem(25 * MB), "25 MB");
+        assert_eq!(fmt_mem(1023 * MB), "1023 MB");
+        assert_eq!(fmt_mem(1024 * MB), "1.0 GB");
+        assert_eq!(fmt_mem(2253 * MB), "2.2 GB");
     }
 }
