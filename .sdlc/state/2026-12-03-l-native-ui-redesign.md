@@ -10,8 +10,8 @@ Started: 2026-12-03
 Base: 4d4b3ac
 Owner: tammai.it@gmail.com
 Tool: claude-code
-Verified: 4af8de2 tree e8df5428989e6d363b2d2c6566988580d4269b5d
-Slice: B3   Slice base: 4af8de2   Slice gates: none
+Verified: e3188c6 tree 7b46060befc7982b19c0fef755fa437fb00cf10d
+Slice: B4   Slice base: e3188c6   Slice gates: none
 Current: Stage 2 – Build
 
 ## Stages
@@ -35,7 +35,8 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - Manual checks still open for Review: AC-008 notifications, AC-011 login item, the Settings window look (only the panel was seen running)
 - B3 done: windows/Bloatwatch.Core (portable net8.0: protocol, view models, .resw reader) is tested on this Mac with the .NET 8 SDK in `~/.dotnet` (put it on PATH for `dotnet test windows/Bloatwatch.Tests`). The WinUI project (windows/Bloatwatch) has NEVER been compiled: the user chose no push, so the first push runs windows.yml and may report XAML or API errors to fix before Review. Not handled: a toast clicked while the app isn't running only starts the app; login item is the HKCU Run key
 - AC-012 now has macOS and Windows rows; both pass; all three run at B4 once src/linux_menu.rs exists
-- B4 next: Linux tray menu in src/linux_menu.rs (row label level/RAM/CPU, en/vi `match` table), "Settings…" opens config.toml
+- B4 done: src/linux_menu.rs holds the en/vi table (locale from LANGUAGE/LC_ALL/LC_MESSAGES/LANG) and row labels; the Rust tray uses it on every OS it runs on. README has a "Giao diện" section. The Linux AC rows pipe `cargo test` into grep, since a filter matching nothing exits 0
+- Feature close next: every part done. Review over the whole branch (Base 4d4b3ac). Open before Ship: windows.yml has never run (no push yet), so the WinUI project is uncompiled; hand checks AC-008, AC-011, the macOS Settings window and the Windows UI
 
 ## Tasks
 1. **B1 Core workspace and --serve JSON-lines protocol** — AC-001 AC-002 AC-003 AC-004
@@ -53,9 +54,12 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 
 ## Test lock
 - `core/src/serve.rs` sha256:23bc5a8e20b353ddc1d6adc9a06a3c3bb25d6b7156d02e284965b37d84826b09
+- `macos/Tests/BloatwatchTests/LocalizationTests.swift` sha256:abe98b2782995f0193c8298b8ae6c98e707d4a4e8db732176e3b9a516c58d677
 - `macos/Tests/BloatwatchTests/PanelModelTests.swift` sha256:4f49fc458973f08aaf9ed16541f7d20d441b811eb0bb9f5597f5889b16dff6b5
 - `macos/Tests/BloatwatchTests/SettingsModelTests.swift` sha256:47e706818f50ed99cb666f1aef70e62d1c0eaab771af4635f1733ea6396108b7
+- `src/linux_menu.rs` sha256:b41594d5fdb426ed9d04f6c87ae16b9a48f1158e547e5a3dcc828121039bbe76
 - `tests/serve_cli.rs` sha256:7cbf569dfeb965bfb9ed2638296c3bf888f6b43a1f3b3b2308ac760eaa4665c3
+- `windows/Bloatwatch.Tests/LocalizationTests.cs` sha256:56f69cb0619286eee941336b6644351e4d03ffa8969bc85c1b1d722b8285b090
 - `windows/Bloatwatch.Tests/PanelViewModelTests.cs` sha256:f01edfac6ce1f430e24587672b80d65524d4ec5a37cbf614414a8a73cc05b1be
 
 ## Gate log
@@ -78,6 +82,9 @@ parts in fresh sessions: B1 core+protocol, B2 macOS, B3 Windows, B4 Linux
 - 2026-12-03 windows/Bloatwatch/LoginItem.cs What: launch at sign-in through the HKCU Run key, not a StartupTask. Why: StartupTask needs a packaged (MSIX) app and the shell is unpackaged; packaging is out of scope. Effect: same toggle for the user
 - 2026-12-03 windows/Bloatwatch/Bloatwatch.csproj What: the WinUI project is not compiled in this part. Why: it needs Windows; the user chose local .NET only and no push, so windows.yml first builds it on a push. Effect: XAML and WinUI API mistakes can surface in that first CI run; the view models it uses are tested here
 - 2026-12-03 AC-009 What: the manual row became a test row (the view-model suite, dotnet test windows/Bloatwatch.Tests); AC-012 got a Windows row and left B3's backlog row like B2's. Why: verify refuses a red step on an AC with a manual row; AC-012's Linux row can't pass before B4. Effect: the WinUI look is still checked by hand on Windows
+- 2026-12-03 test-change src/linux_menu.rs What: the tests are unchanged; the file also holds the code (Rust unit tests live beside it), so writing the menu text table after the red run changed its hash. Why: the plan put AC-010 and AC-012's tests in src/linux_menu.rs itself
+- 2026-12-03 AC-010 AC-012 What: the Linux rows' Run pipes cargo test into grep for "test result: ok. 1 passed" and names --bin bloatwatch. Why: cargo test with a filter that matches nothing exits 0, so at Base (no linux_menu module) the test looked like it passed. Effect: the row fails unless that one test ran and passed
+- 2026-12-03 test-change src/linux_menu.rs What: AC-012's red was recorded after the code, with text() stubbed to return empty strings (the state it was in at AC-010's red run), then the code restored. Why: every_key_has_en_and_vi was written and failing with AC-010's test, but AC-012 was left out of that red call; the macOS and Windows rows were written in B2 and B3 while AC-012 waited for this part
 
 ## Open questions
 -

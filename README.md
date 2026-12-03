@@ -7,6 +7,7 @@ Tray app viết bằng Rust, theo dõi RAM/CPU của những app ngốn tài ngu
 - macOS/Linux hiện số RAM cạnh icon. Windows xem trong tooltip.
 - Menu của từng app có **Restart** (thoát êm → chờ 8 giây → kill cứng phần còn sót → mở lại ở chế độ nền) và **Quit**.
 - Bản thân bloatwatch: binary ~1.5 MB, không có webview.
+- Giao diện theo từng hệ điều hành (xem [Giao diện](#giao-diện)): app SwiftUI trên macOS, WinUI 3 trên Windows, menu tray trên Linux. Chữ hiện bằng tiếng Anh hoặc tiếng Việt theo ngôn ngữ của máy.
 
 ## Build
 
@@ -20,6 +21,27 @@ cargo build --release
 
 Linux cần thêm: `libgtk-3-dev libxdo-dev libayatana-appindicator3-dev`.
 
+## Giao diện
+
+Cả ba đều dùng chung lõi Rust: app native chạy `bloatwatch --serve` làm tiến trình con và nói chuyện với nó qua JSON (mỗi dòng một object). Lõi tự thoát khi app đóng.
+
+**macOS** (`macos/`, SwiftUI, cần macOS 14+): số RAM của app nặng nhất trên menu bar kèm chấm màu. Bấm vào để mở panel: mỗi app có thanh RAM, CPU, số process, nút Restart/Quit (hỏi lại trước khi làm). **Settings** chỉnh chu kỳ, ngưỡng, danh sách app (thêm từ app đang chạy) và bật mở cùng máy. Notification khi vượt ngưỡng đỏ có nút Restart.
+
+```bash
+macos/scripts/bundle.sh          # build lõi + app → macos/build/Bloatwatch.app (ký ad-hoc, chưa notarize)
+```
+
+**Windows** (`windows/`, WinUI 3, framework-dependent, cần Windows App SDK runtime): icon tray đổi màu, bấm vào mở flyout giống panel macOS. Có Settings, toast kèm nút Restart, mở cùng máy (khoá `Run` của user). Chỉ build được trên Windows:
+
+```bash
+cargo build --release
+dotnet build windows/Bloatwatch/Bloatwatch.csproj -c Release -p:Platform=x64
+```
+
+**Linux**: chính tray app Rust ở trên. Mỗi dòng app hiện mức, RAM, CPU; submenu có Restart/Quit. **Settings…** mở file config để sửa tay (Linux không có cửa sổ cài đặt).
+
+Lưu ý: lần đầu bấm **Save** trong Settings, file `config.toml` được ghi lại từ đầu nên các dòng comment bạn tự thêm sẽ mất.
+
 ## Dùng
 
 ```bash
@@ -27,6 +49,7 @@ bloatwatch                      # chạy tray app
 bloatwatch --print              # in số liệu ra terminal: kiểm tra pattern có khớp không
 bloatwatch --restart "Microsoft Teams"   # restart từ CLI (gán phím tắt, Raycast, script…)
 bloatwatch --quit Slack
+bloatwatch --serve              # cho app native: snapshot JSON mỗi chu kỳ trên stdout, nhận lệnh qua stdin
 ```
 
 Lần chạy đầu, app tạo file config:
