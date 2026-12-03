@@ -1,0 +1,72 @@
+# Managed by the sdlc plugin v3.26.0 (seeded: replaced on upgrade only while unedited).
+# Generated from the commands in .sdlc/config.json: the same commands verify.py runs. Runs on pull
+# requests (and by hand); `ci.on_push` adds pushes to main, `ci.skip_paths` lists changes that run nothing.
+name: sdlc verify
+
+on:
+  pull_request:
+    paths:
+      - "**"
+      - "!**/*.md"
+      - ".sdlc/**"
+      - "docs/sdlc/changes/**"
+      - "docs/sdlc/intents/**"
+  workflow_dispatch:
+
+concurrency:
+  group: sdlc-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash  # Git Bash on Windows runners: same shell everywhere
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ["ubuntu-latest"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: "sdlc invariants"
+        env:  # branch names reach the shell only as variables
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          [ -f .sdlc/ci/invariants.py ] || exit 0  # the check was declined
+          py=python3; command -v python3 >/dev/null 2>&1 || py=python
+          if [ -n "$BASE_REF" ]; then
+            $py .sdlc/ci/invariants.py --base "origin/$BASE_REF" --require-ancestor
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            $py .sdlc/ci/invariants.py --base "$BEFORE"
+          else
+            $py .sdlc/ci/invariants.py
+          fi
+      - name: "linux deps (tray-icon, tao)"
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libgtk-3-dev libxdo-dev libayatana-appindicator3-dev
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - name: "install"
+        run: |
+          cargo fetch
+      - name: "lint"
+        run: |
+          cargo clippy --workspace --all-targets -- -D warnings
+      - name: "build"
+        run: |
+          cargo build --release
+      - name: "test"
+        run: |
+          cargo test --workspace

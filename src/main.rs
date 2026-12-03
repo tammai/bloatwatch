@@ -1,12 +1,14 @@
 #![cfg_attr(windows, windows_subsystem = "windows")] // không bật cửa sổ console trên Windows
 
-mod config;
-mod control;
 mod icon;
-mod monitor;
+mod linux_menu;
 
-use config::Config;
-use monitor::{fmt_mem, AppStats, Level, Sampler};
+use bloatwatch_core::config::{self, Config};
+use bloatwatch_core::control;
+use bloatwatch_core::monitor::{fmt_mem, AppStats, Level, Sampler};
+use bloatwatch_core::serve::ActionKind;
+use bloatwatch_core::text::Msg;
+use linux_menu::{Key, Lang, fill, processes_label, row_label, text};
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -17,8 +19,8 @@ use tray_icon::{TrayIcon, TrayIconBuilder};
 
 enum UserEvent {
     Menu(MenuEvent),
-    /// Restart/Quit chạy xong (index app, kết quả)
-    ActionDone(usize, &'static str, Result<(), String>),
+    /// Restart/Quit chạy xong (index app, hành động, kết quả)
+    ActionDone(usize, ActionKind, Result<(), Msg>),
 }
 
 /// Các item cần cập nhật text mỗi lần lấy mẫu
@@ -29,6 +31,7 @@ struct AppRow {
 }
 
 struct App {
+    lang: Lang,
     cfg: Config,
     sampler: Sampler,
     stats: Vec<AppStats>,
@@ -68,22 +71,22 @@ impl App {
             let info = MenuItem::new("", false, None);
             let _ = sub.append(&info);
             let _ = sub.append(&PredefinedMenuItem::separator());
-            let _ = sub.append(&MenuItem::with_id(format!("restart:{idx}"), "Restart", true, None));
-            let _ = sub.append(&MenuItem::with_id(format!("quit:{idx}"), "Quit", true, None));
+            let _ = sub.append(&MenuItem::with_id(format!("restart:{idx}"), text(self.lang, Key::Restart), true, None));
+            let _ = sub.append(&MenuItem::with_id(format!("quit:{idx}"), text(self.lang, Key::Quit), true, None));
             let _ = menu.append(&sub);
             self.rows.push(AppRow { idx, sub, info });
         }
         if self.rows.is_empty() {
-            let _ = menu.append(&MenuItem::new("Không có app nào đang chạy", false, None));
+            let _ = menu.append(&MenuItem::new(text(self.lang, Key::NothingRunning), false, None));
         }
         if !idle.is_empty() {
             let _ = menu.append(&PredefinedMenuItem::separator());
-            let _ = menu.append(&MenuItem::new(format!("Không chạy: {}", idle.join(", ")), false, None));
+            let _ = menu.append(&MenuItem::new(fill(text(self.lang, Key::NotRunning), &[&idle.join(", ")]), false, None));
         }
         let _ = menu.append(&PredefinedMenuItem::separator());
-        let _ = menu.append(&MenuItem::with_id("open-config", "Mở config…", true, None));
-        let _ = menu.append(&MenuItem::with_id("reload", "Reload config", true, None));
-        let _ = menu.append(&MenuItem::with_id("exit", "Thoát bloatwatch", true, None));
+        let _ = menu.append(&MenuItem::with_id("open-config", text(self.lang, Key::Settings), true, None));
+        let _ = menu.append(&MenuItem::with_id("reload", text(self.lang, Key::Reload), true, None));
+        let _ = menu.append(&MenuItem::with_id("exit", text(self.lang, Key::Exit), true, None));
 
         if let Some(tray) = &self.tray {
             tray.set_menu(Some(Box::new(menu)));
@@ -93,19 +96,8 @@ impl App {
     fn refresh_labels(&mut self) {
         for row in &self.rows {
             let s = &self.stats[row.idx];
-            let dot = match s.level {
-                Level::Ok => "🟢",
-                Level::Warn => "🟡",
-                Level::Alert => "🔴",
-            };
-            let busy = if self.busy.contains(&row.idx) { " · đang xử lý…" } else { "" };
-            row.sub.set_text(format!(
-                "{dot} {} — {} · CPU {:.0}%{busy}",
-                s.name,
-                fmt_mem(s.mem_bytes),
-                s.cpu_pct
-            ));
-            row.info.set_text(format!("{} process", s.pids.len()));
+            row.sub.set_text(row_label(self.lang, s, self.busy.contains(&row.idx)));
+            row.info.set_text(processes_label(self.lang, s.pids.len()));
         }
 
         let worst = self.stats.iter().filter(|s| s.running()).max_by_key(|s| (s.level, s.mem_bytes));
@@ -128,8 +120,8 @@ impl App {
                 // Chỉ báo một lần mỗi khi vượt ngưỡng, không spam mỗi tick
                 if self.alerted.insert(idx) {
                     notify(
-                        &format!("{} đang ngốn {}", s.name, fmt_mem(s.mem_bytes)),
-                        "Mở menu bloatwatch để Restart khi tiện (nhớ kiểm tra không đang họp).",
+                        &fill(text(self.lang, Key::AlertTitle), &[&s.name, &fmt_mem(s.mem_bytes)]),
+                        text(self.lang, Key::AlertBody),
                     );
                 }
             } else {
@@ -150,7 +142,7 @@ impl App {
                     self.rows.clear(); // ép dựng lại menu
                     self.tick();
                 }
-                Err(e) => notify("Config lỗi, vẫn dùng config cũ", &e),
+                Err(e) => notify(text(self.lang, Key::ReloadFailed), &e),
             },
             _ => {
                 if let Some((action, idx)) = id.split_once(':')
@@ -171,9 +163,9 @@ impl App {
             return;
         }
         let proxy = self.proxy.clone();
-        let action: &'static str = if action == "restart" { "Restart" } else { "Quit" };
+        let action = if action == "restart" { ActionKind::Restart } else { ActionKind::Quit };
         std::thread::spawn(move || {
-            let result = if action == "Restart" {
+            let result = if action == ActionKind::Restart {
                 control::restart(&stats, &app_cfg)
             } else {
                 control::quit(&stats)
@@ -190,6 +182,12 @@ fn notify(summary: &str, body: &str) {
         .summary(summary)
         .body(body)
         .show();
+}
+
+/// The value after `flag` on the command line, as in `--lang vi`.
+fn args_value(flag: &str) -> Option<String> {
+    let args: Vec<String> = std::env::args().collect();
+    args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1).cloned())
 }
 
 /// `bloatwatch --print`: in số liệu ra terminal rồi thoát — để kiểm tra pattern trong config
@@ -219,6 +217,11 @@ fn main() {
         Ok(c) => (c, None),
         Err(e) => (config::default_config(), Some(e)),
     };
+    if std::env::args().any(|a| a == "--serve") {
+        let lang = args_value("--lang").map_or_else(Lang::current, |l| Lang::from_locale(Some(&l)));
+        bloatwatch_core::serve::run(cfg, config::config_path(), cfg_error, lang);
+        return;
+    }
     if std::env::args().any(|a| a == "--print") {
         if let Some(e) = &cfg_error {
             eprintln!("Config lỗi, dùng mặc định: {e}");
@@ -244,7 +247,7 @@ fn main() {
         match result {
             Ok(()) => println!("{} {}: ok", &args[pos][2..], stats.name),
             Err(e) => {
-                eprintln!("{e}");
+                eprintln!("{}", e.cli_text());
                 std::process::exit(1);
             }
         }
@@ -266,6 +269,7 @@ fn main() {
     })));
 
     let mut app = App {
+        lang: Lang::current(),
         cfg,
         sampler: Sampler::new(),
         stats: vec![],
@@ -289,7 +293,7 @@ fn main() {
                     .build()
                     .ok();
                 if let Some(e) = &cfg_error {
-                    notify("Config lỗi, đang dùng config mặc định", e);
+                    notify(text(app.lang, Key::ConfigDefault), e);
                 }
                 app.tick();
                 *control_flow = ControlFlow::WaitUntil(Instant::now() + interval);
@@ -308,7 +312,8 @@ fn main() {
                 app.busy.remove(&idx);
                 let name = app.cfg.apps.get(idx).map_or("app", |a| a.name.as_str()).to_string();
                 if let Err(e) = result {
-                    notify(&format!("{action} {name} thất bại"), &e);
+                    let failed = if action == ActionKind::Restart { Key::RestartFailed } else { Key::QuitFailed };
+                    notify(&fill(text(app.lang, failed), &[&name]), &e.text(app.lang));
                 }
                 app.alerted.remove(&idx);
                 app.tick();

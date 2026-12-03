@@ -4,3 +4,5 @@
 .sdlc/state/*.events.jsonl
 .sdlc/state/*.commands/
 .claude/*.local.md
+/macos/.build
+/macos/build

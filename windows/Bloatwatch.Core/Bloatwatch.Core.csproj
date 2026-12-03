@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Portable on purpose: the view models build and test on any OS; only the WinUI project needs Windows. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Bloatwatch.Core</RootNamespace>
+  </PropertyGroup>
+
+</Project>

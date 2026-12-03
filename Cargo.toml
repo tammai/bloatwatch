@@ -5,14 +5,17 @@ edition = "2024"
 description = "Tray watchdog theo dõi RAM/CPU của các app ngốn tài nguyên (Teams, Slack, Electron/WebView2...) kèm nút restart"
 license = "MIT"
 
+[workspace]
+members = ["core"]
+
 [dependencies]
-dirs = "7.0.0"
+bloatwatch-core = { path = "core" }
 notify-rust = "4.19.0"
-serde = { version = "1.0.229", features = ["derive"] }
-sysinfo = "0.40.5"
 tao = "0.38.0"
-toml = "1.2.3"
 tray-icon = "0.27.0"
+
+[dev-dependencies]
+serde_json = "1"
 
 [profile.release]
 opt-level = "s"
