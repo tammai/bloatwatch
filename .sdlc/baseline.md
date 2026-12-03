@@ -20,11 +20,8 @@ Counts per rule and file. Review fails if any count goes **up**, or a rule/file 
 
 | Package | Tool | Rule | File | Count |
 |---|---|---|---|---|
-| (root) | clippy | collapsible_if | src/monitor.rs | 1 |
-| (root) | clippy | collapsible_if | src/main.rs | 1 |
-| (root) | clippy | unnecessary_map_or | src/monitor.rs | 1 |
+| — | none | | | |
 
 ## Build warnings / other
 
-- `cargo clippy --all-targets -- -D warnings` exits 101 today because of the 3 lints above (it's the `lint` command, so it fails as a whole until they're fixed).
 - `cargo test` passes with 0 tests.

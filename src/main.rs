@@ -153,10 +153,10 @@ impl App {
                 Err(e) => notify("Config lỗi, vẫn dùng config cũ", &e),
             },
             _ => {
-                if let Some((action, idx)) = id.split_once(':') {
-                    if let Ok(idx) = idx.parse::<usize>() {
-                        self.run_action(action, idx);
-                    }
+                if let Some((action, idx)) = id.split_once(':')
+                    && let Ok(idx) = idx.parse::<usize>()
+                {
+                    self.run_action(action, idx);
                 }
             }
         }

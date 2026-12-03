@@ -91,10 +91,10 @@ impl Sampler {
         let mut group: HashSet<Pid> = HashSet::new();
         let mut queue: VecDeque<Pid> = matched.iter().copied().collect();
         while let Some(pid) = queue.pop_front() {
-            if group.insert(pid) {
-                if let Some(kids) = children.get(&pid) {
-                    queue.extend(kids.iter().copied());
-                }
+            if group.insert(pid)
+                && let Some(kids) = children.get(&pid)
+            {
+                queue.extend(kids.iter().copied());
             }
         }
 
@@ -113,7 +113,7 @@ impl Sampler {
                 procs
                     .get(pid)
                     .and_then(|p| p.parent())
-                    .map_or(true, |parent| !group.contains(&parent))
+                    .is_none_or(|parent| !group.contains(&parent))
             })
             .max_by_key(|pid| {
                 let exe = exes.get(pid).map(String::as_str).unwrap_or("");
