@@ -222,6 +222,11 @@ fn main() {
         bloatwatch_core::serve::run(cfg, config::config_path(), cfg_error, lang);
         return;
     }
+    if std::env::args().any(|a| a == "--info") {
+        println!("bloatwatch {}", env!("CARGO_PKG_VERSION"));
+        println!("config: {}", config::config_path().display());
+        return;
+    }
     if std::env::args().any(|a| a == "--print") {
         if let Some(e) = &cfg_error {
             eprintln!("Config lỗi, dùng mặc định: {e}");
