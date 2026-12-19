@@ -46,6 +46,11 @@ struct PanelModelTests {
         return (panel, transport, notifier)
     }
 
+    @Test func testPanelLevelColors() {
+        #expect([Level.ok, .warn, .alert].map(\.panelColor) == [.mint, .yellow, .pink])
+        #expect([Level.ok, .warn, .alert].map(\.color) == [.green, .orange, .red])
+    }
+
     @Test func testHeaviestAppAndSortedRows() throws {
         let (panel, transport, _) = makePanel()
         #expect(panel.state == .starting)

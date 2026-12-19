@@ -140,4 +140,12 @@ extension Level {
         case .alert: .red
         }
     }
+
+    var panelColor: Color {
+        switch self {
+        case .ok: .mint
+        case .warn: .yellow
+        case .alert: .pink
+        }
+    }
 }

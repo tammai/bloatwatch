@@ -88,7 +88,7 @@ struct PanelView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                Text(app.level.label).font(.caption).foregroundStyle(app.level.color)
+                Text(app.level.label).font(.caption).foregroundStyle(app.level.panelColor)
                 Text(formatMemory(app.memBytes)).font(.title2.weight(.semibold)).monospacedDigit()
             }
         }
@@ -121,7 +121,7 @@ struct AppRow: View {
                 Spacer()
                 Text(formatMemory(app.memBytes)).monospacedDigit()
             }
-            MemoryBar(fraction: app.barFraction, color: app.level.color)
+            MemoryBar(fraction: app.barFraction, color: app.level.panelColor)
                 .accessibilityLabel(app.level.label)
             HStack {
                 Text(detail)
