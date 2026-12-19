@@ -213,6 +213,10 @@ fn print_once(cfg: &Config) {
 }
 
 fn main() {
+    if std::env::args().any(|a| a == "--version") {
+        println!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
+        return;
+    }
     let (cfg, cfg_error) = match config::load() {
         Ok(c) => (c, None),
         Err(e) => (config::default_config(), Some(e)),

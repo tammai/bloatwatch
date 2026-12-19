@@ -46,6 +46,7 @@ Lưu ý: lần đầu bấm **Save** trong Settings, file `config.toml` được
 
 ```bash
 bloatwatch                      # chạy tray app
+bloatwatch --version            # in tên và phiên bản (từ Cargo.toml)
 bloatwatch --info               # in phiên bản và đường dẫn file config đang dùng
 bloatwatch --print              # in số liệu ra terminal: kiểm tra pattern có khớp không
 bloatwatch --restart "Microsoft Teams"   # restart từ CLI (gán phím tắt, Raycast, script…)
